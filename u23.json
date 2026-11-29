@@ -3,7 +3,7 @@
  "campionato": "Serie C · Girone C",
  "stagione": "2026-27",
  "fonte": "inter.it (calendario e risultati ufficiali)",
- "aggiornato": "2026-11-25",
+ "aggiornato": "2026-11-29",
  "partite": [
   {
    "g": 1,
@@ -145,7 +145,9 @@
    "d": "2026-11-29T12:30:00+01:00",
    "ora": true,
    "casa": "Barletta",
-   "ospite": "Inter U23"
+   "ospite": "Inter U23",
+   "gc": 0,
+   "go": 0
   },
   {
    "g": 17,
