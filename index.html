@@ -1260,6 +1260,43 @@ html:not([data-theme="light"]) .pwrap .pitch .pl b,html:not([data-theme="light"]
 html[data-theme="light"] .lu-uff{color:#0a7a36;background:rgba(15,168,74,.10);border-color:rgba(15,168,74,.45)}
 .lf-u{display:inline-flex;align-items:center;gap:6px;margin-bottom:4px;font:800 12px var(--f-num);letter-spacing:.14em;text-transform:uppercase;color:#2ee66b}
 html[data-theme="light"] .lf-u{color:#0a8a3c}
+
+.lf-v{display:flex;align-items:center;justify-content:center;gap:6px;max-width:560px;margin:-2px auto 4px;font:600 12.5px var(--f-num);color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lf-v svg{width:15px;height:15px;flex:none;opacity:.8}
+
+/* Archivio 6.2: palmarès, link alle fonti, carriera, allenatore */
+.pals{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 4px}
+.pals::-webkit-scrollbar{display:none}
+.pal{flex:none;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;column-gap:9px;align-items:center;text-align:left;min-width:150px;padding:10px 12px;border-radius:14px;
+  border:1px solid rgba(243,201,105,.32);background:linear-gradient(135deg,rgba(243,201,105,.10),rgba(255,255,255,.02));color:var(--fg)}
+.pal .spot{grid-row:1/4;width:36px;height:36px;display:grid;place-items:center}
+.pal .spot img{width:30px;height:30px;object-fit:contain}
+.pal b{font:800 22px/1 var(--f-num);color:#f3c969}
+.pal .pn{font:700 12.5px var(--f-num);white-space:nowrap}
+.pal small{font-size:10.5px;color:var(--mute)}
+html[data-theme="light"] .pal{background:linear-gradient(135deg,#fff7e2,#fff);border-color:rgba(168,108,0,.28)}
+html[data-theme="light"] .pal b{color:#a86c00}
+.tlinks{margin:2px 0 4px}
+.srcs{display:flex;flex-wrap:wrap;gap:7px}
+.src{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:var(--fg);font:600 13px var(--f-num);text-decoration:none}
+.src svg{width:13px;height:13px;opacity:.7}
+html[data-theme="light"] .src{background:#fff}
+.ti.tcoach{display:flex;align-items:baseline;gap:8px;text-decoration:none;color:inherit}
+.ti.tcoach small{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.ti.tcoach b{font:700 15px var(--f-num)}
+.car{padding:4px 0}
+.cr{display:grid;grid-template-columns:84px 1fr auto;gap:10px;align-items:baseline;padding:9px 14px;border-top:1px solid var(--line)}
+.car > .cr:first-child{border-top:0}
+.cr .cy{font:700 13px var(--f-num);color:var(--fg2);font-variant-numeric:tabular-nums}
+.cr b{font:700 15px var(--f-num)}
+.cr b em{font:600 10.5px var(--f-num);font-style:normal;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.cr .cn{font:600 12.5px var(--f-num);color:var(--fg2);white-space:nowrap}
+.cr.now .cy{color:#2ee66b}
+html[data-theme="light"] .cr.now .cy{color:#0a8a3c}
+.crh{padding:10px 14px 4px;font:700 11px var(--f-num);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);border-top:1px solid var(--line)}
+
+.icsrow{display:flex;justify-content:center;margin:12px 0 2px}
+.icsrow .src svg{width:16px;height:16px;opacity:.85}
 </style>
 </head>
 <body>
@@ -2605,6 +2642,7 @@ async function openMatch(slug, id, again){
   const d = r.data, comp = ((d.header || {}).competitions || [])[0] || {};
   const m = norm({ id, date: comp.date || (d.header || {}).date, competitions:[comp] }, slug);
   if (!m.venue && d.gameInfo && d.gameInfo.venue) m.venue = d.gameInfo.venue.fullName;
+  m.city = (d.gameInfo && d.gameInfo.venue && d.gameInfo.venue.address && d.gameInfo.venue.address.city) || "";
   const L = BY[slug] || { n: (d.header && d.header.league && d.header.league.name) || "" , c:"#2f6bff" };
   const logo = leagueLogo(slug);
   const col = t => t.color && /^[0-9a-f]{6}$/i.test(t.color) && !/^(ffffff|000000)$/i.test(t.color) ? "#" + t.color : "";
@@ -2710,6 +2748,8 @@ async function openMatch(slug, id, again){
     if (rows) html += `<div class="blk"><h3>Statistiche</h3><div class="sheet">${rows}</div></div>`;
   }
 
+  /* Aggiungi al calendario (partite da giocare) */
+  if (m.state === "pre" && !m.tbd) { ICS_M = { m, L }; html += `<div class="icsrow"><button class="src press" data-ics>${CAL_IC}Aggiungi al calendario</button></div>`; }
   /* Formazioni */
   const ro = d.rosters || [];
   const rH = ro.find(x => x.homeAway === "home") || ro[0], rA = ro.find(x => x.homeAway === "away") || ro[1];
@@ -2818,7 +2858,7 @@ function teamInfoBox(f){
    Nome dello stadio: ESPN (sede delle partite in casa). Capienza e fondazione: Wikidata, con controlli:
    la voce deve essere una squadra di calcio della nazione giusta, e la capienza si mostra solo se lo stadio
    di Wikidata è lo stesso indicato da ESPN. Se qualcosa non torna, quel dato non compare. */
-const TINFO = new Map(Object.entries(store.get("tinfo7") || {}));
+const TINFO = new Map(Object.entries(store.get("tinfo8") || {}));
 const LEAGUE_COUNTRY = { ita:["Q38"], eng:["Q145","Q21"], sco:["Q145","Q22"], esp:["Q29"], ger:["Q183"], fra:["Q142"], ned:["Q55"], por:["Q45"], bel:["Q31"], nor:["Q20"], tur:["Q43"], aut:["Q40"], sui:["Q39"] };
 function teamInfoHtml(v){
   if (!v) return "";
@@ -2831,7 +2871,31 @@ function teamInfoHtml(v){
   if (v.founded) yrs.push(`<span class="ty"><small>Società fondata</small><b>${v.founded}</b></span>`);
   if (v.stadium && v.opened) yrs.push(`<span class="ty"><small>Stadio inaugurato</small><b>${v.opened}</b></span>`);
   if (yrs.length) parts.push(`<span class="ti tyrs">${yrs.join("")}</span>`);
+  if (v.coach) parts.push(v.coachWiki ? `<a class="ti tcoach lnk" href="${esc(v.coachWiki)}" target="_blank" rel="noopener"><small>Allenatore</small><b>${esc(v.coach)}</b><i class="ext">›</i></a>` : `<span class="ti tcoach"><small>Allenatore</small><b>${esc(v.coach)}</b></span>`);
   return parts.join("");
+}
+/* ---------- ARCHIVIO (6.2) ---------- */
+/* Palmarès della squadra: dagli albi d'oro già nell'app (dati verificati) */
+function teamPalmares(f){
+  const keys = [f.full, f.name].filter(Boolean).map(x => plainW(x).trim());
+  const out = [];
+  for (const [s, A] of Object.entries(ALBO)){
+    const c = (A.c || []).find(([n]) => keys.includes(plainW(albName(n)).trim()) || keys.includes(plainW(n).trim()));
+    if (c){ const ys = [...c[1]].sort((a,b) => seasonKey(a) - seasonKey(b)); out.push({ s, n:(BY[s] || {}).n || A.t.replace(/^Albo d'oro (della |del |dell'|degli |dei )?/i, ""), k:ys.length, last:ys[ys.length - 1] }); }
+  }
+  return out.sort((a,b) => b.k - a.k);
+}
+function palmaresHtml(f){
+  const P = teamPalmares(f); if (!P.length) return "";
+  return `<div class="seclbl" style="margin:14px 4px 8px">Palmarès</div><div class="pals">${P.map(x => `<button class="pal press" data-comp="${esc(x.s)}"><span class="spot">${compLogo(x.s)}</span><b>${x.k}</b><span class="pn">${esc(x.n)}</span><small>ultimo ${esc(x.last)}</small></button>`).join("")}</div>`;
+}
+/* Link a fonti attendibili (come MYmovies e IMDb in Visto!) */
+const LINK_IC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>`;
+const srcLink = (href, label) => href ? `<a class="src press" href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}${LINK_IC}</a>` : "";
+function teamLinksHtml(f, v){
+  const tm = `https://www.transfermarkt.it/schnellsuche/ergebnis/schnellsuche?query=${encodeURIComponent(f.full || f.name)}`;
+  const espn = f.id && !String(f.id).startsWith("u") ? `https://www.espn.com/soccer/team/_/id/${encodeURIComponent(f.id)}` : "";
+  return `<div class="srcs">${srcLink(v && v.site, "Sito ufficiale")}${srcLink(v && v.cwiki, "Wikipedia")}${srcLink(tm, "Transfermarkt")}${srcLink(espn, "ESPN")}</div>`;
 }
 const wd = async params => (await fetch(`https://www.wikidata.org/w/api.php?format=json&origin=*&${params}`)).json();
 const claimIds = (e, p) => ((e.claims || {})[p] || []).map(c => c.mainsnak && c.mainsnak.datavalue && c.mainsnak.datavalue.value && c.mainsnak.datavalue.value.id).filter(Boolean);
@@ -2861,7 +2925,7 @@ async function wikidataTeam(f){
   for (const pg of pages.slice(0, 3)){
     if (!nameW.some(w => plainW(pg.title).includes(w))) continue;
     const id = pg.pageprops.wikibase_item;
-    let e = null; try { e = ((await wd(`action=wbgetentities&ids=${id}&props=claims`)).entities || {})[id]; } catch {}
+    let e = null; try { e = ((await wd(`action=wbgetentities&ids=${id}&props=claims|sitelinks&sitefilter=itwiki|enwiki`)).entities || {})[id]; } catch {}
     if (!e) continue;
     if (!claimIds(e, "P31").includes("Q476028")) continue;                          // squadra di calcio
     if (cc && !claimIds(e, "P17").some(x => cc.includes(x))) continue;              // nazione del campionato
@@ -2885,6 +2949,15 @@ async function teamInfo(f){
       /* più date di fondazione (squadre rifondate dopo un fallimento): vale la più antica */
       const ys = ((e.claims || {}).P571 || []).filter(c => c.rank !== "deprecated").map(c => { const t = c.mainsnak.datavalue && c.mainsnak.datavalue.value.time, m = t && /^\+?(\d{4})/.exec(t); return m ? +m[1] : 0; }).filter(Boolean);
       if (ys.length) out.founded = Math.min(...ys);
+      /* archivio (6.2): sito ufficiale, voce Wikipedia del club, allenatore attuale */
+      const site = bestClaim(e, "P856"); if (site && site.mainsnak.datavalue) out.site = site.mainsnak.datavalue.value;
+      const sl0 = e.sitelinks || {}; const w0 = sl0.itwiki ? ["it", sl0.itwiki.title] : sl0.enwiki ? ["en", sl0.enwiki.title] : null;
+      if (w0) out.cwiki = `https://${w0[0]}.wikipedia.org/wiki/${encodeURIComponent(w0[1].replace(/ /g, "_"))}`;
+      const coachC = ((e.claims || {}).P286 || []).filter(c => c.rank !== "deprecated" && !(c.qualifiers || {}).P582 && c.mainsnak.datavalue);
+      const cid = coachC.length ? coachC[coachC.length - 1].mainsnak.datavalue.value.id : null;
+      if (cid){ try { const ce = ((await wd(`action=wbgetentities&ids=${cid}&props=labels|sitelinks&languages=it|en&sitefilter=itwiki|enwiki`)).entities || {})[cid];
+        if (ce){ out.coach = ((ce.labels || {}).it || (ce.labels || {}).en || {}).value || null; const cs = ce.sitelinks || {};
+          const cw = cs.itwiki ? ["it", cs.itwiki.title] : cs.enwiki ? ["en", cs.enwiki.title] : null; if (cw) out.coachWiki = `https://${cw[0]}.wikipedia.org/wiki/${encodeURIComponent(cw[1].replace(/ /g, "_"))}`; } } catch {} }
       /* tutti gli stadi della squadra (anche quelli storici): si sceglie quello che corrisponde al nome dato da ESPN */
       const vc = ((e.claims || {}).P115 || []).filter(c => c.rank !== "deprecated" && c.mainsnak && c.mainsnak.datavalue)
         .sort((x, y) => (y.rank === "preferred") - (x.rank === "preferred") || !!(x.qualifiers || {}).P582 - !!(y.qualifiers || {}).P582);
@@ -2910,7 +2983,7 @@ async function teamInfo(f){
   } catch {}
   const fx = FOUNDED_FIX[plainW(f.full || f.name)] || FOUNDED_FIX[plainW(f.name)];
   if (fx) out.founded = fx;
-  TINFO.set(k, out); store.set("tinfo7", Object.fromEntries(TINFO));
+  TINFO.set(k, out); store.set("tinfo8", Object.fromEntries(TINFO));
   return out;
 }
 const seasonMemo = new Map();
@@ -2929,7 +3002,7 @@ async function openTeam(f, tab){
   const body = makeSheet("ovT", 35, f.name);
   openTeamKey = key;
   const tabs = [["cal","Calendario"],["rosa","Rosa"],["and","Andamento"],["ft","Formazione tipo"],["comp","Competizioni"]];
-  body.innerHTML = teamHead(f) + teamInfoBox(f) + didYouKnow(f) + `<div class="seg tseg">${tabs.map(([k, n]) => `<button class="press" data-tt="${k}" aria-current="false">${n}</button>`).join("")}</div><div id="tbox"></div>`;
+  body.innerHTML = teamHead(f) + teamInfoBox(f) + `<div class="tlinks">${teamLinksHtml(f, TINFO.get(String(f.id)))}</div>` + didYouKnow(f) + palmaresHtml(f) + `<div class="seg tseg">${tabs.map(([k, n]) => `<button class="press" data-tt="${k}" aria-current="false">${n}</button>`).join("")}</div><div id="tbox"></div>`;
   const box = $("#tbox");
   const show = k => {
     body.querySelectorAll("[data-tt]").forEach(b => b.setAttribute("aria-current", String(b.dataset.tt === k)));
@@ -2948,7 +3021,7 @@ async function openTeam(f, tab){
     if (cp){ const s = cp.dataset.comp; removeSheet("ovT"); S.league = s; S.tab = (BY[s] || {}).cup && !(BY[s] || {}).tbl ? "oggi" : "tab"; save(); renderRail(); renderTabs(); render(); $("#main").scrollTo({ top:0 }); }
   });
   show(tab || "cal");
-  teamInfo(f).then(v => { const el = body.querySelector(`.tinfo[data-ti="${CSS.escape(String(f.id || ""))}"]`); if (el && v) el.innerHTML = teamInfoHtml(v); });
+  teamInfo(f).then(v => { const el = body.querySelector(`.tinfo[data-ti="${CSS.escape(String(f.id || ""))}"]`); if (el && v) el.innerHTML = teamInfoHtml(v); const tl = body.querySelector(".tlinks"); if (tl && v) tl.innerHTML = teamLinksHtml(f, v); });
 }
 /* ---------- ANDAMENTO: posizione partita dopo partita + confronto con le rivali ----------
    Tutto calcolato dai risultati reali del campionato (ESPN); punti, ordine e partite giocate
@@ -3211,6 +3284,57 @@ async function playerClub0(p){
     return { id:String(pick.id), name:pick.shortDisplayName || pick.displayName || pick.name, full:pick.displayName || pick.name, logo, slug:known ? known.slug : (curIsNat ? "" : "uefa.nations"), nat:curIsNat };
   } catch { return null; }
 }
+
+/* ---------- Carriera del giocatore (Wikidata: squadre con anni, presenze e gol dove indicati) ---------- */
+function playerLinksHtml(p, wiki){
+  const tm = `https://www.transfermarkt.it/schnellsuche/ergebnis/schnellsuche?query=${encodeURIComponent(p.name || "")}`;
+  const espn = p.id ? `https://www.espn.com/soccer/player/_/id/${encodeURIComponent(p.id)}` : "";
+  return `<div class="seclbl" style="margin:16px 4px 8px">Approfondisci</div><div class="srcs">${srcLink(wiki, "Wikipedia")}${srcLink(tm, "Transfermarkt")}${srcLink(espn, "ESPN")}</div>`;
+}
+const CAREER = new Map(Object.entries(store.get("career1") || {}));
+async function playerCareer(p){
+  const k = String(p.id || p.name), c = CAREER.get(k);
+  if (c && Date.now() - c.t < 14 * 864e5) return c;
+  const out = { t:Date.now(), html:"", wiki:null };
+  try {
+    const plain = x => (x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const nameW = plain(p.name).split(/[\s-]+/).filter(w => w.length > 1);
+    const born = p.age ? [new Date().getFullYear() - p.age - 1, new Date().getFullYear() - p.age] : null;
+    let qid = null;
+    for (const lang of ["it", "en"]){
+      const q = `${p.name} ${lang === "it" ? "calciatore" : "footballer"}`;
+      const d = await (await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=5&prop=pageprops|description&ppprop=wikibase_item`)).json();
+      const pages = Object.values((d.query || {}).pages || {}).sort((a,b) => a.index - b.index)
+        .filter(pg => /calciator|footballer|soccer/i.test(pg.description || "") && pg.pageprops && pg.pageprops.wikibase_item && nameW.some(w => plain(pg.title).includes(w)));
+      const ys = pg => ((pg.title + " " + (pg.description || "")).match(/\b(19[6-9]\d|20[0-2]\d)\b/g) || []).map(Number);
+      const hit = born ? (pages.find(pg => ys(pg).some(y => born.includes(y))) || (pages.length === 1 && !ys(pages[0]).length ? pages[0] : null)) : (pages.length === 1 ? pages[0] : null);
+      if (hit){ qid = hit.pageprops.wikibase_item; out.wiki = `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(hit.title.replace(/ /g, "_"))}`; break; }
+      if (pages.length) break;
+    }
+    if (qid){
+      const e = ((await wd(`action=wbgetentities&ids=${qid}&props=claims`)).entities || {})[qid] || {};
+      const yr = v => { const t = v && v.datavalue && v.datavalue.value.time, m = t && /^\+?(\d{4})/.exec(t); return m ? +m[1] : null; };
+      const num = v => v && v.datavalue ? +v.datavalue.value.amount : null;
+      const rows = ((e.claims || {}).P54 || []).filter(c => c.rank !== "deprecated" && c.mainsnak.datavalue).map(c => {
+        const q = c.qualifiers || {};
+        return { id:c.mainsnak.datavalue.value.id, a:yr((q.P580 || [])[0]), b:yr((q.P582 || [])[0]), pr:num((q.P1350 || [])[0]), g:num((q.P1351 || [])[0]), loan:!!(q.P1642 || []).length };
+      }).filter(x => x.a);
+      if (rows.length){
+        const ids = [...new Set(rows.map(x => x.id))].slice(0, 40);
+        const ents = (await wd(`action=wbgetentities&ids=${ids.join("|")}&props=labels|claims&languages=it|en`)).entities || {};
+        const lab = id => { const x = ents[id] || {}; return ((x.labels || {}).it || (x.labels || {}).en || {}).value || ""; };
+        const isNat = id => claimIds(ents[id] || {}, "P31").some(t => /^(Q6979593|Q1194951|Q20732622|Q20738811|Q2416217)$/.test(t)) || /nazionale|national/i.test(lab(id));
+        const fix = n => ALBO_IT[n] || n.replace(/^Football Club Internazionale Milano$/i, "Inter").replace(/^F\.?C\.? Internazionale Milano$/i, "Inter").replace(/^Internazionale$/i, "Inter");
+        const list = rows.filter(x => lab(x.id)).sort((x, y) => x.a - y.a || (x.b || 9999) - (y.b || 9999));
+        const club = list.filter(x => !isNat(x.id)), nat = list.filter(x => isNat(x.id));
+        const line = x => `<div class="cr${x.b ? "" : " now"}"><span class="cy">${x.a}${x.b ? (x.b !== x.a ? "–" + x.b : "") : "–oggi"}</span><b>${esc(fix(lab(x.id)))}${x.loan ? ` <em>prestito</em>` : ""}</b><span class="cn">${x.pr != null ? x.pr + " pres." : ""}${x.g != null ? ` · ${x.g} gol` : ""}</span></div>`;
+        out.html = `<div class="seclbl" style="margin:16px 4px 8px">Carriera</div><div class="sheet car">${club.map(line).join("")}${nat.length ? `<div class="crh">Nazionali</div>${nat.map(line).join("")}` : ""}</div><p class="note">Fonte: Wikidata${out.wiki ? " / Wikipedia" : ""}. Presenze e gol dove indicati.</p>`;
+      }
+    }
+  } catch {}
+  CAREER.set(k, out); try { store.set("career1", Object.fromEntries([...CAREER].slice(-300))); } catch {}
+  return out;
+}
 async function openPlayer(p){
   const body = makeSheet("ovP", 50, p.name);
   const cm = p.height ? Math.round(p.height * 2.54) : null, kg = p.weight ? Math.round(p.weight * 0.4536) : null;
@@ -3219,7 +3343,8 @@ async function openPlayer(p){
       <div class="tt"><h1>${esc(p.name)}</h1>
         <div class="phteam" ${p.teamId ? `data-cal="${esc(p.teamId)}" data-sl="${esc(p.slug || "")}" data-nm="${esc(p.team)}" data-lg="${esc(p.teamLogo || "")}" role="button"` : ""}>${p.teamLogo ? crest(p.teamLogo, p.team) : ""}<span>${esc(p.team || "")}</span></div><div id="phclub"></div></div></div>
     ${facts.length ? `<div class="sheet facts">${facts.map(([k, v]) => `<div><span>${k}</span><b>${esc(v)}</b></div>`).join("")}</div>` : ""}
-    <div id="pstats"><div class="sheet" style="margin-top:12px"><div class="skel"></div><div class="skel"></div></div></div><div id="plast"></div>`;
+    <div id="pstats"><div class="sheet" style="margin-top:12px"><div class="skel"></div><div class="skel"></div></div></div><div id="plast"></div><div id="pcar"></div><div id="plinks">${playerLinksHtml(p, null)}</div>`;
+  playerCareer(p).then(c => { const b = body.querySelector("#pcar"); if (b && c && c.html) b.innerHTML = c.html; const l = body.querySelector("#plinks"); if (l && c) l.innerHTML = playerLinksHtml(p, c.wiki); });
   playerLast(p).then(h => { const b = body.querySelector("#plast"); if (b && h) b.innerHTML = h; });
   playerClub(p).then(c => { const b = body.querySelector("#phclub"); if (!b || !c) return;
     b.innerHTML = `<div class="phteam phc" ${c.slug ? `data-cal="${esc(c.id)}" data-sl="${esc(c.slug)}" data-nm="${esc(c.full)}" data-lg="${esc(c.logo)}" role="button"` : ""}><em>${c.nat ? "Club" : "Nazionale"}</em>${c.logo ? crest(c.logo, c.name) : ""}<span>${esc(c.name)}</span></div>`; });
@@ -3473,6 +3598,25 @@ function pitchHtml(rH, rA, m){
     ${half(LH, false, col(m.home), m.home)}${half(LA, true, col(m.away), m.away)}</div>${trow(m.away, rA, "bot")}</div>`;
 }
 
+
+/* ---------- Aggiungi al calendario: file .ics standard, lo apre il Calendario dell'iPhone (gratis, nessun account) ---------- */
+let ICS_M = null;
+const CAL_IC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3.5"/><path d="M8 3v4M16 3v4M3.5 10h17M12 13v5M9.5 15.5h5"/></svg>`;
+document.addEventListener("click", e => {
+  if (!e.target.closest("[data-ics]") || !ICS_M) return;
+  const { m, L } = ICS_M, z = d => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const end = new Date(m.date.getTime() + 115 * 60e3), tx = x => String(x || "").replace(/[,;\\]/g, c => "\\" + c);
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Calcio Hub//IT", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
+    `UID:calciohub-${m.id}@stich130476.github.io`, `DTSTAMP:${z(new Date())}`, `DTSTART:${z(m.date)}`, `DTEND:${z(end)}`,
+    `SUMMARY:${tx(m.home.name + " – " + m.away.name)}`, `DESCRIPTION:${tx((L.n || "") + " · Calcio Hub")}`,
+    m.venue ? `LOCATION:${tx(m.venue + (m.city ? ", " + m.city : ""))}` : "",
+    "BEGIN:VALARM", "TRIGGER:-PT30M", "ACTION:DISPLAY", `DESCRIPTION:${tx(m.home.name + " – " + m.away.name)}`, "END:VALARM",
+    "END:VEVENT", "END:VCALENDAR"].filter(Boolean).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([ics], { type:"text/calendar;charset=utf-8" }));
+  a.download = `${m.home.name}-${m.away.name}.ics`.replace(/\s+/g, "_");
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+});
 /* ---------- Formazioni a schermo intero: le due squadre in una sola schermata, pronte per l'istantanea ---------- */
 let LU_SNAP = null;
 const LUFS_IC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>`;
@@ -3485,6 +3629,7 @@ document.addEventListener("click", e => {
   const o = document.createElement("div"); o.id = "lufs"; o.className = "lufs";
   o.innerHTML = `<div class="lf-h">${m.state === "pre" ? `<div class="lf-u"><i></i>Formazioni ufficiali</div>` : ""}<div class="lf-c">${esc(L.n || "")} · ${esc(fmt(m.date, { weekday:"long", day:"numeric", month:"long" }))}</div>
       <div class="lf-m"><div class="lf-tm">${crest(m.home.logo, m.home.name)}<b>${esc(m.home.name)}</b></div><div class="lf-mid">${mid}</div><div class="lf-tm a"><b>${esc(m.away.name)}</b>${crest(m.away.logo, m.away.name)}</div></div></div>
+    ${m.venue ? `<div class="lf-v"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><ellipse cx="12" cy="9" rx="9" ry="3.5"/><path d="M3 9v6c0 1.9 4 3.5 9 3.5s9-1.6 9-3.5V9"/></svg>${esc(m.venue)}${m.city ? ` · ${esc(m.city)}` : ""}</div>` : ""}
     <div class="lf-p">${src.outerHTML}</div><div class="lf-f">Calcio Hub</div>
     <button class="iconbtn close lf-x" data-lufsx aria-label="Chiudi">${ICONS.close}</button>`;
   document.body.appendChild(o);
@@ -4046,10 +4191,14 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.1", APP_DATE = "30 novembre 2026";
+const APP_VER = "6.2", APP_DATE = "30 novembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
+  ["6.2", "30 novembre 2026", ["Archivio, prima parte: nella scheda squadra il palmarès (dagli albi d'oro dell'app), l'allenatore e i link a sito ufficiale, Wikipedia, Transfermarkt ed ESPN.",
+    "Nella scheda giocatore la carriera squadra per squadra, con anni, presenze e gol dove indicati (fonte Wikidata), e i link a Wikipedia, Transfermarkt ed ESPN.",
+    "Nella scheda di una partita da giocare: \"Aggiungi al calendario\", con promemoria 30 minuti prima.",
+    "Formazioni a schermo intero: nell'intestazione anche lo stadio e la città.", "Sistemata la foto di Alessandro Romano (Cagliari): niente più sfondo blu."]],
   ["6.1", "30 novembre 2026", ["Le foto dei giocatori inviate da Stefano sono state uniformate: stesso sfondo grigio chiarissimo, stessa inquadratura e stessa grandezza del viso.",
     "Sul campo delle formazioni non compaiono più foto prese da Wikipedia: se manca la foto, c'è la maglia del club con il numero.",
     "Anche le foto di ESPN sul campo hanno lo stesso sfondo delle altre.",
