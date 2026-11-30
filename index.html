@@ -1397,6 +1397,11 @@ body.land::after{left:0}
   .lugrid .lupitch .pwrap .pitch .pl{transform-origin:39px calc(var(--hsz) / 2 + 2px);transform:rotate(90deg)}
   .lugrid .lupitch .pwrap .pitch .pl b{max-width:none}
 }
+
+.lu-info{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 12px 2px;text-align:center}
+.lu-info > span:first-child{font:700 11px var(--f-num);letter-spacing:.1em;text-transform:uppercase;color:var(--fg2)}
+.lu-info .lu-st{display:inline-flex;align-items:center;gap:6px;font:600 13px var(--f-num);color:var(--fg2)}
+.lu-info .lu-st svg{width:15px;height:15px;opacity:.8}
 </style>
 </head>
 <body>
@@ -2874,7 +2879,8 @@ async function openMatch(slug, id, again){
     setTimeout(() => fillCoaches(m), 0);
     LU_SNAP = { m, L };
     const mode = pitch && store.get("luMode") !== "list" ? "pitch" : "list";
-    html += `<div class="blk"><h3>${m.state === "pre" ? `Formazioni ufficiali <span class="lu-uff"><i></i>Ufficiali</span>` : "Formazioni"}</h3><div class="sheet">
+    const luInfo = `<div class="lu-info"><span>${esc(L.n || "")} · ${esc(fmt(m.date, { weekday:"long", day:"numeric", month:"long" }))} · ore ${esc(timeOf(m.date))}</span>${m.venue ? `<span class="lu-st">${ICONS.stadium || ""}${esc(m.venue)}${m.city ? " · " + esc(m.city) : ""}</span>` : ""}</div>`;
+    html += `<div class="blk"><h3>${m.state === "pre" ? `Formazioni ufficiali <span class="lu-uff"><i></i>Ufficiali</span>` : "Formazioni"}</h3><div class="sheet">${luInfo}
       ${pitch ? `<div class="luseg"><div class="seg" data-lumode><button class="press" data-lm="pitch" aria-current="${mode === "pitch"}">Campo</button><button class="press" data-lm="list" aria-current="${mode === "list"}">Elenco</button></div><button class="press lufs-b" data-lufs aria-label="Campo a schermo intero">${LUFS_IC}</button></div>
       <div class="lugrid"><div class="lupitch"${mode === "pitch" ? "" : " hidden"}>${pitch}</div>
         <aside class="luside"><div class="ls-h">Panchina</div><div class="ls-t">${head(rH, m.home)}${col2(rH, m.home, false)}</div><div class="ls-t">${head(rA, m.away)}${col2(rA, m.away, false)}</div></aside></div>` : ""}
@@ -4514,7 +4520,8 @@ const NOVITA = [
     "Allenatore: bilancio della stagione in corso con la sua squadra (partite, vittorie, pareggi, sconfitte, anche per competizione); facce più vicine al viso.",
     "Stadio: le squadre che ci giocano hanno lo stemma ufficiale e si aprono con un tocco.",
     "Carriera del giocatore: gli anni di fila nello stesso club (anche prestito e poi acquisto) sono in una sola riga con i totali.",
-    "Testa a testa: competizioni della stagione con le partite giocate da ciascuna squadra, e il totale."]],
+    "Testa a testa: competizioni della stagione con le partite giocate da ciascuna squadra, e il totale.",
+    "Formazioni: in cima competizione, giorno, ora, stadio e città."]],
   ["6.7", "30 novembre 2026", ["La Serie C (Lega Pro) ha il suo logo ufficiale, al posto della scritta \"C · Lega Pro\"."]],
   ["6.6", "30 novembre 2026", ["Loghi ufficiali per Supercoppa tedesca, Supercoppa francese, Johan Cruijff Schaal, Scottish Cup, Scottish League Cup e Community Shield (prima c'era un trofeo disegnato)."]],
   ["6.5", "30 novembre 2026", ["Le linee del campo sullo sfondo sono centrate sulla colonna delle partite, non più su tutto lo schermo."]],
