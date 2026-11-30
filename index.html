@@ -1468,6 +1468,34 @@ html[data-theme="light"] .u23warn{color:#a86c00}
 html[data-theme="light"] .mc.g{background:rgba(30,50,110,.06)}
 .mc i{display:flex;gap:1px}
 .mc i .crest{width:18px;height:18px}
+
+/* Big match della settimana */
+.bigs{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 14px;padding:2px 16px 4px;scroll-snap-type:x mandatory}
+.bigs::-webkit-scrollbar{display:none}
+.bigc{flex:none;width:168px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:6px;padding:11px 10px 10px;border-radius:16px;
+  border:1px solid rgba(243,201,105,.35);background:linear-gradient(160deg,rgba(243,201,105,.12),rgba(255,255,255,.02)),var(--sheet);color:var(--fg)}
+.bg-t{display:flex;align-items:center;gap:5px;font:700 10px var(--f-num);letter-spacing:.1em;text-transform:uppercase;color:#f3c969;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.bg-t img{width:14px;height:14px;object-fit:contain}
+.bg-m{display:flex;align-items:center;gap:10px}
+.bg-m .crest{width:34px;height:34px}
+.bg-m b{font:800 11px var(--f-num);color:var(--mute);text-transform:uppercase}
+.bg-n{font:700 13px var(--f-num);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.bg-d{font:600 11.5px var(--f-num);color:var(--fg2)}
+html[data-theme="light"] .bigc{background:linear-gradient(160deg,#fff7e2,#fff);border-color:rgba(168,108,0,.28)}
+html[data-theme="light"] .bg-t{color:#a86c00}
+
+/* Ultima giornata in Classifica */
+.lrd{margin-bottom:12px}
+.lrd summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer}
+.lrd summary::-webkit-details-marker{display:none}
+.lr-h{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.lr-h b{font:800 15px var(--f-num)}
+.lr-h small{font-size:12px;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrd .chev{transition:transform .2s ease}
+.lrd[open] .chev{transform:rotate(90deg)}
+.lrd[open] summary{border-bottom:1px solid var(--line)}
+
+.recap2{margin:6px 4px 0;text-align:center;font-size:12.5px;color:var(--fg2)}
 </style>
 </head>
 <body>
@@ -1974,7 +2002,8 @@ async function viewOggi(){
   $("#view").innerHTML = header(L ? esc(L.n) : "Partite", L) +
     `<div class="dayrow"><div class="days">${days.map(o => { const [a,b] = dayLabel(o); return `<button class="day press" data-d="${o}" aria-current="${S.day === o}"><span>${a}</span><b>${b}</b></button>`; }).join("")}</div>
      ${!L ? `<div class="ordbar"><div class="seg" id="ord"><button class="press" data-ord="comp" aria-current="${store.get("ordOggi") !== "time"}" aria-label="Per competizione"><svg class="oi" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg><span class="ot">Per competizione</span></button><button class="press" data-ord="time" aria-current="${store.get("ordOggi") === "time"}" aria-label="Per orario"><svg class="oi" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg><span class="ot">Per orario</span></button></div></div>` : ""}</div>
-     ${!L && S.day === 0 ? aoCard() : ""}<div id="list">${skel(4)}</div>`;
+     ${!L && S.day === 0 ? aoCard() + `<div id="bigw"></div>` : ""}<div id="list">${skel(4)}</div>`;
+  if (!L && S.day === 0) bigWeek().then(h => { const b = $("#bigw"); if (b && h && S.tab === "oggi" && S.day === 0) b.innerHTML = h; }).catch(() => {});
   const ob = $("#ord"); if (ob) ob.addEventListener("click", e => { const b = e.target.closest("[data-ord]"); if (!b) return; store.set("ordOggi", b.dataset.ord); viewOggi(); });
   $("#view").querySelector(".days").addEventListener("click", e => { const b = e.target.closest(".day"); if (!b) return; S.day = +b.dataset.d; save(); viewOggi(); });
   const cur = $("#view").querySelector('.day[aria-current="true"]'); if (cur) cur.scrollIntoView({ inline:"center", block:"nearest" });
@@ -2401,7 +2430,8 @@ function card(m, f){
 /* ---------- CLASSIFICA ---------- */
 async function viewTab(){
   const L = BY[S.league] || BY["ita.1"];
-  $("#view").innerHTML = header(esc(L.n), L) + `<div id="tbl">${skel(6)}</div>`;
+  $("#view").innerHTML = header(esc(L.n), L) + `<div id="lastrd"></div><div id="tbl">${skel(6)}</div>`;
+  if (!L.cup && !L.euro && L.s !== "ita.3") lastRound(L).then(h => { const b = $("#lastrd"); if (b && h && S.tab === "tab" && S.league === L.s) b.innerHTML = h; }).catch(() => {});
   if (L.cup && !L.tbl){ $("#tbl").innerHTML = `<div class="sheet">${emptyBox("Nessuna classifica", esc(L.n) + " si gioca a eliminazione diretta o senza una tabella unica.")}</div>`; stamp(); return; }
   let r;
   try { r = L.s === "ita.3" ? await u23Table() : await getJSON(`${API}/v2/sports/soccer/${L.s}/standings`, 900); }
@@ -3453,10 +3483,12 @@ async function teamCal(f, key, box){
   const played = all.filter(m => m.state === "post"), oc = played.map(m => outcome(m, f.id));
   let gf = 0, ga = 0; played.forEach(m => { const h = m.home.id === f.id; gf += +(h ? m.home.score : m.away.score) || 0; ga += +(h ? m.away.score : m.home.score) || 0; });
   const nextId = (all.find(m => m.state === "in" || (m.state === "pre" && m.date > Date.now() - 3 * 3600e3)) || {}).id;
+  const cs = played.filter(m => +(m.home.id === f.id ? m.away.score : m.home.score) === 0).length;
   let html = `<div class="sheet recap">
       <div><b>${played.length}</b><span>Giocate</span></div><div class="w"><b>${oc.filter(x => x === "w").length}</b><span>Vinte</span></div>
       <div><b>${oc.filter(x => x === "d").length}</b><span>Pari</span></div><div class="l"><b>${oc.filter(x => x === "l").length}</b><span>Perse</span></div>
-      <div><b>${gf}–${ga}</b><span>Gol</span></div></div>${formAll(played.slice(-5), f)}<div class="sheet" style="margin-top:12px">`;
+      <div><b>${gf}–${ga}</b><span>Gol</span></div></div>
+      ${played.length ? `<p class="recap2">${(gf / played.length).toFixed(1).replace(".", ",")} gol fatti e ${(ga / played.length).toFixed(1).replace(".", ",")} subiti a partita · ${cs} ${cs === 1 ? "porta inviolata" : "porte inviolate"}</p>` : ""}${formAll(played.slice(-5), f)}<div class="sheet" style="margin-top:12px">`;
   let mon = "";
   for (const m of all){
     const mm = fmt(m.date, { month:"long", year:"numeric" });
@@ -3980,6 +4012,39 @@ function monthCal(all){
     <div class="mc-w">${["L","M","M","G","V","S","D"].map(x => `<span>${x}</span>`).join("")}</div><div class="mc-g">${cells.join("")}</div></div>`;
 }
 document.addEventListener("click", e => { const c = e.target.closest("[data-dk]"); if (!c) return; const g = document.getElementById("dk" + c.dataset.dk); if (g) g.scrollIntoView({ behavior:"smooth", block:"start" }); });
+
+/* ---------- Big match della settimana: derby e scontri al vertice dei prossimi 7 giorni ---------- */
+const BIG_RE = /^(inter|ac milan|milan|juventus|napoli|as roma|roma|real madrid|barcelona|barcellona|atl[eé]tico( de)? madrid|atl[eé]tico|bayern( munich| monaco)?|borussia dortmund|dortmund|manchester city|man city|liverpool|arsenal|chelsea|manchester united|man utd|tottenham|paris saint-germain|psg|paris sg|benfica|porto|ajax|celtic|rangers)$/i;
+async function bigWeek(){
+  const now = new Date(), end = new Date(now.getTime() + 7 * 864e5), keys = [0,1,2,3,4,5,6].map(i => dayKey(new Date(now.getTime() + i * 864e5)));
+  const leagues = LEAGUES.filter(l => l.main && !l.cup);
+  await loadTops(leagues).catch(() => {});
+  const res = await Promise.all(leagues.flatMap(l => keys.map(k => getJSON(`${API}/site/v2/sports/soccer/${l.s}/scoreboard?dates=${k}`, k === keys[0] ? 300 : 3600).then(r => (r.data.events || []).map(e => ({ m:norm(e, l.s), l }))).catch(() => []))));
+  const list = res.flat().filter(({ m }) => m.state === "pre" && m.date > now && m.date < end)
+    .map(x => Object.assign(x, { tag:derbyOf(x.m) || (!x.l.euro && isTop(x.m) ? "Scontro al vertice" : BIG_RE.test(x.m.home.full || x.m.home.name) && BIG_RE.test(x.m.away.full || x.m.away.name) ? "Big match" : "") }))
+    .filter(x => x.tag).sort((a,b) => a.m.date - b.m.date).slice(0, 8);
+  if (!list.length) return "";
+  return `<div class="seclbl" style="margin:2px 4px 8px">Big match della settimana</div><div class="bigs">${list.map(({ m, l, tag }) => `<div class="bigc press" data-ev="${esc(m.id)}" data-sl="${esc(m.slug)}" role="button">
+      <span class="bg-t">${leagueLogo(l.s) ? `<img src="${esc(leagueLogo(l.s))}" alt="">` : ""}${esc(tag)}</span>
+      <span class="bg-m">${crest(m.home.logo, m.home.name)}<b>vs</b>${crest(m.away.logo, m.away.name)}</span>
+      <span class="bg-n">${esc(m.home.name)} – ${esc(m.away.name)}</span>
+      <span class="bg-d">${esc(fmt(m.date, { weekday:"short", day:"numeric" }).replace(".", ""))} · ${esc(timeOf(m.date))}</span></div>`).join("")}</div>`;
+}
+
+/* ---------- Riepilogo dell'ultima giornata (in Classifica, chiuso: si apre con un tocco) ---------- */
+async function lastRound(L){
+  const now = Date.now(), keys = [0,1,2,3,4,5,6,7].map(i => dayKey(new Date(now - i * 864e5)));
+  const res = await Promise.all(keys.map(k => getJSON(`${API}/site/v2/sports/soccer/${L.s}/scoreboard?dates=${k}`, 3600).then(r => (r.data.events || []).map(e => norm(e, L.s))).catch(() => [])));
+  const post = res.flat().filter(m => m.state === "post").sort((a,b) => a.date - b.date);
+  if (post.length < 3) return "";
+  const lastD = post[post.length - 1].date.getTime();
+  const rd = post.filter(m => lastD - m.date.getTime() < 3.5 * 864e5);
+  const goals = rd.reduce((t, m) => t + (+m.home.score || 0) + (+m.away.score || 0), 0);
+  const big = rd.slice().sort((a,b) => Math.abs(b.home.score - b.away.score) - Math.abs(a.home.score - a.away.score))[0];
+  const d0 = rd[0].date, d1 = rd[rd.length - 1].date, per = dayKey(d0) === dayKey(d1) ? fmt(d0, { day:"numeric", month:"long" }) : `${fmt(d0, { day:"numeric" })}–${fmt(d1, { day:"numeric", month:"long" })}`;
+  return `<details class="lrd sheet"><summary><span class="lr-h"><b>Ultima giornata</b><small>${esc(per)} · ${rd.length} partite · ${goals} gol${big && Math.abs(big.home.score - big.away.score) >= 3 ? ` · goleada ${esc(big.home.name)}–${esc(big.away.name)} ${esc(big.home.score)}-${esc(big.away.score)}` : ""}</small></span><span class="chev">›</span></summary>
+    <div class="rows">${rd.map(m => matchRow(m, L)).join("")}</div></details>`;
+}
 /* ---------- Formazioni a schermo intero: le due squadre in una sola schermata, pronte per l'istantanea ---------- */
 let LU_SNAP = null;
 const LUFS_IC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>`;
@@ -4657,7 +4722,10 @@ const NOVITA = [
   ["6.9", "30 novembre 2026", ["Modalità tabellone: nella scheda di una partita in corso o finita, il tasto \"Tabellone\" mostra il risultato a tutto schermo come allo stadio, con i marcatori; durante la partita si aggiorna da solo.",
     "Nelle Mie, in \"Per orario\", il calendario delle prossime cinque settimane con gli stemmi delle tue squadre nei giorni di partita (tocca un giorno per andarci).",
     "Versione per computer: su schermi larghi con il mouse le partite stanno su due colonne, righe e pulsanti reagiscono al passaggio del mouse, e ci sono i tasti rapidi (frecce per cambiare giorno, R per aggiornare, 1–5 per le sezioni). Su iPhone e iPad non cambia nulla.",
-    "Inter U23: sotto la classifica la fonte e la data, sia della classifica sia dei risultati; se la classifica è più vecchia delle ultime partite c'è un avviso."]],
+    "Inter U23: sotto la classifica la fonte e la data, sia della classifica sia dei risultati; se la classifica è più vecchia delle ultime partite c'è un avviso.",
+    "In Partite, oggi, i big match della settimana: derby, scontri al vertice e sfide tra grandi club dei prossimi 7 giorni.",
+    "In Classifica, l'ultima giornata: un riquadro che si apre con un tocco, con risultati, gol totali ed eventuale goleada.",
+    "Scheda squadra: media gol fatti e subiti a partita e porte inviolate."]],
   ["6.8", "30 novembre 2026", ["iPad: nella scheda della partita il campo si vede intero in una schermata. In verticale le panchine sono sulla destra; in orizzontale il campo si gira (casa a sinistra, ospiti a destra) e le panchine sono sotto. Sull'iPhone non cambia nulla.",
     "Stellina dei giocatori: diventa piena quando lo segui, e non si blocca più dopo averlo tolto.",
     "Allenatore: bilancio della stagione in corso con la sua squadra (partite, vittorie, pareggi, sconfitte, anche per competizione); facce più vicine al viso.",
