@@ -1360,6 +1360,43 @@ html[data-theme="light"] .uffban{background:linear-gradient(180deg,rgba(15,168,7
 
 /* filigrana del campo centrata sulla colonna dei contenuti (senza la colonna delle competizioni) */
 body.land::after{left:0}
+
+.cmr .cmc{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.cmr .cmc img{width:20px;height:20px;object-fit:contain}
+.cmr.tot b{color:var(--fg)}
+.cmr.tot span{font-weight:700;color:var(--fg)}
+/* facce degli allenatori: più vicine al viso, come quelle dei giocatori */
+.cface img{transform:scale(1.45);transform-origin:50% 26%;object-position:50% 18%}
+
+/* iPad: campo intero in una schermata a sinistra, panchine a destra (iPhone invariato) */
+.luside{display:none}
+@media (min-width:700px){
+  .lugrid{display:grid;grid-template-columns:auto minmax(220px,1fr);gap:14px;align-items:start;padding:0 10px 10px}
+  .lugrid:has(.lupitch[hidden]){display:block;padding:0}
+  .lugrid:has(.lupitch[hidden]) .luside{display:none}
+  .lugrid .lupitch .pwrap{margin:4px 0}
+  .lugrid .lupitch .pwrap .pitch{height:max(420px,calc(100dvh - 340px));width:auto;max-width:100%;aspect-ratio:68/128;margin:0 auto}
+  .lugrid .luside{display:block;position:sticky;top:8px;max-height:calc(100dvh - 200px);overflow:auto;border-left:1px solid var(--line);padding-left:12px}
+  .luside .ls-h{font:700 12px var(--f-num);letter-spacing:.12em;text-transform:uppercase;color:var(--fg2);padding:10px 2px 6px}
+  .luside .ls-t{margin-bottom:12px}
+  .luside .p{padding:6px 2px}
+  .blk:has(.lugrid .lupitch:not([hidden])) .bench{display:none}
+}
+
+/* iPad in orizzontale: campo girato in orizzontale (casa a sinistra, ospiti a destra), intero in una schermata; panchine sotto */
+@media (min-width:1000px) and (orientation:landscape){
+  .lugrid{display:block;container-type:inline-size;padding:0 10px 6px}
+  .lugrid .luside{display:none}
+  .blk:has(.lugrid .lupitch:not([hidden])) .bench{display:block}
+  .lugrid .lupitch .pwrap{position:relative;display:grid;grid-template-columns:1fr 1fr;padding-bottom:calc(100cqw * 68 / 128);margin:2px 0 8px}
+  .lugrid .lupitch .pwrap .ptm{padding:6px 4px;height:44px;box-sizing:border-box}
+  .lugrid .lupitch .pwrap .ptm.bot{grid-column:2;grid-row:1;flex-direction:row-reverse;text-align:right}
+  .lugrid .lupitch .pwrap .ptm.bot .pcoach{margin-left:0;margin-right:auto;flex-direction:row-reverse}
+  .lugrid .lupitch .pwrap .pitch{position:absolute;left:0;top:44px;width:calc(100cqw * 68 / 128);height:100cqw;max-width:none;aspect-ratio:auto;margin:0;
+    transform-origin:0 0;transform:translateY(calc(100cqw * 68 / 128)) rotate(-90deg)}
+  .lugrid .lupitch .pwrap .pitch .pl{transform-origin:39px calc(var(--hsz) / 2 + 2px);transform:rotate(90deg)}
+  .lugrid .lupitch .pwrap .pitch .pl b{max-width:none}
+}
 </style>
 </head>
 <body>
@@ -2839,7 +2876,8 @@ async function openMatch(slug, id, again){
     const mode = pitch && store.get("luMode") !== "list" ? "pitch" : "list";
     html += `<div class="blk"><h3>${m.state === "pre" ? `Formazioni ufficiali <span class="lu-uff"><i></i>Ufficiali</span>` : "Formazioni"}</h3><div class="sheet">
       ${pitch ? `<div class="luseg"><div class="seg" data-lumode><button class="press" data-lm="pitch" aria-current="${mode === "pitch"}">Campo</button><button class="press" data-lm="list" aria-current="${mode === "list"}">Elenco</button></div><button class="press lufs-b" data-lufs aria-label="Campo a schermo intero">${LUFS_IC}</button></div>
-      <div class="lupitch"${mode === "pitch" ? "" : " hidden"}>${pitch}</div>` : ""}
+      <div class="lugrid"><div class="lupitch"${mode === "pitch" ? "" : " hidden"}>${pitch}</div>
+        <aside class="luside"><div class="ls-h">Panchina</div><div class="ls-t">${head(rH, m.home)}${col2(rH, m.home, false)}</div><div class="ls-t">${head(rA, m.away)}${col2(rA, m.away, false)}</div></aside></div>` : ""}
       <div class="lu lulist"${mode === "list" ? "" : " hidden"}><div>${head(rH, m.home)}${col2(rH, m.home, true)}</div><div>${head(rA, m.away)}${col2(rA, m.away, true)}</div></div>
       <details class="bench"><summary>Panchina</summary><div class="lu"><div>${col2(rH, m.home, false)}</div><div>${col2(rA, m.away, false)}</div></div></details>
     </div></div>`;
@@ -2927,7 +2965,7 @@ function teamInfoBox(f){
    Nome dello stadio: ESPN (sede delle partite in casa). Capienza e fondazione: Wikidata, con controlli:
    la voce deve essere una squadra di calcio della nazione giusta, e la capienza si mostra solo se lo stadio
    di Wikidata è lo stesso indicato da ESPN. Se qualcosa non torna, quel dato non compare. */
-const TINFO = new Map(Object.entries(store.get("tinfo10") || {}));
+const TINFO = new Map(Object.entries(store.get("tinfo11") || {}));
 const LEAGUE_COUNTRY = { ita:["Q38"], eng:["Q145","Q21"], sco:["Q145","Q22"], esp:["Q29"], ger:["Q183"], fra:["Q142"], ned:["Q55"], por:["Q45"], bel:["Q31"], nor:["Q20"], tur:["Q43"], aut:["Q40"], sui:["Q39"] };
 function teamInfoHtml(v){
   if (!v) return "";
@@ -2941,7 +2979,7 @@ function teamInfoHtml(v){
   if (v.stadium && v.opened) yrs.push(`<span class="ty"><small>Stadio inaugurato</small><b>${v.opened}</b></span>`);
   if (yrs.length) parts.push(`<span class="ti tyrs">${yrs.join("")}</span>`);
   if (v.coach){ const inner = `${coachFace(v)}<span class="tc-t"><small>Allenatore</small><b>${esc(v.coach)}</b></span>${v.coachWiki ? `<i class="ext">›</i>` : ""}`;
-    parts.push(v.coachId ? `<span class="ti tcoach lnk press" data-wdc="${esc(v.coachId)}" role="button">${inner}${v.coachWiki ? "" : `<i class="ext">›</i>`}</span>` : v.coachWiki ? `<a class="ti tcoach lnk" href="${esc(v.coachWiki)}" target="_blank" rel="noopener">${inner}</a>` : `<span class="ti tcoach">${inner}</span>`); }
+    parts.push(v.coachId ? `<span class="ti tcoach lnk press" data-wdc="${esc(v.coachId)}" data-ctid="${esc(v.tid || "")}" data-csl="${esc(v.tslug || "")}" data-cnm="${esc(v.tname || "")}" role="button">${inner}${v.coachWiki ? "" : `<i class="ext">›</i>`}</span>` : v.coachWiki ? `<a class="ti tcoach lnk" href="${esc(v.coachWiki)}" target="_blank" rel="noopener">${inner}</a>` : `<span class="ti tcoach">${inner}</span>`); }
   return parts.join("");
 }
 /* ---------- ARCHIVIO (6.2) ---------- */
@@ -3021,7 +3059,7 @@ async function teamInfo(f){
   const k = String(f.id), c = TINFO.get(k);
   if (c && Date.now() - c.t < 30 * 864e5) return c;
   if (!f.home) { try { await teamMatches(f); } catch {} }
-  const out = { t:Date.now(), stadium:null, cap:null, founded:null };
+  const out = { t:Date.now(), stadium:null, cap:null, founded:null, tid:String(f.id), tslug:f.home || "", tname:f.name || "" };
   const ev = await espnVenue(f);
   if (ev){ out.stadium = ev.name; out.cap = ev.cap; }
   try {
@@ -3066,7 +3104,7 @@ async function teamInfo(f){
   } catch {}
   const fx = FOUNDED_FIX[plainW(f.full || f.name)] || FOUNDED_FIX[plainW(f.name)];
   if (fx) out.founded = fx;
-  TINFO.set(k, out); store.set("tinfo10", Object.fromEntries(TINFO));
+  TINFO.set(k, out); store.set("tinfo11", Object.fromEntries(TINFO));
   return out;
 }
 const seasonMemo = new Map();
@@ -3114,8 +3152,18 @@ async function openCompare(f){
       <div class="sheet cmpt2"><div class="cmsec">${esc(BY[f.home].n)} · stagione in corso</div>${rows.map(line).join("")}
       ${pa != null && po != null ? `<div class="cmr"><b class="${pa > po ? "best" : ""}">${pa.toFixed(2).replace(".", ",")}</b><span>Media punti</span><b class="${po > pa ? "best" : ""}">${po.toFixed(2).replace(".", ",")}</b></div>` : ""}
       <div class="cmsec">Storia</div>${(() => { const ta = P({ name:a.name, full:a.full || f.full }), tb = P({ name:o.name, full:o.full }); return `<div class="cmr"><b class="${ta > tb ? "best" : ""}">${ta}</b><span>Trofei nell'archivio</span><b class="${tb > ta ? "best" : ""}">${tb}</b></div>`; })()}</div>
-      <div id="cmph2h"></div><div style="text-align:center;margin:14px 0"><button class="src press" data-cmpback>Scegli un'altra squadra</button></div>`;
+      <div class="sheet cmpt2" id="cmpcomp" style="margin-top:12px"><div class="cmsec">Competizioni della stagione · carico…</div></div><div id="cmph2h"></div><div style="text-align:center;margin:14px 0"><button class="src press" data-cmpback>Scegli un'altra squadra</button></div>`;
     const m = { id:"0", slug:f.home, home:{ id:a.id, name:a.name, logo:a.logo || f.logo }, away:{ id:o.id, name:o.name, logo:o.logo } };
+    /* competizioni della stagione e partite giocate in ognuna */
+    Promise.all([seasonOf({ id:a.id, name:a.name, full:a.full || f.full, home:f.home, key:"t" + a.id }), seasonOf({ id:o.id, name:o.name, full:o.full, home:f.home, key:"t" + o.id })]).then(([sa, so]) => {
+      const cnt = list => { const mp = new Map(); (list || []).filter(x => x.state === "post").forEach(x => mp.set(x.slug, (mp.get(x.slug) || 0) + 1)); return mp; };
+      const A = cnt(sa), B = cnt(so), slugs = [...new Set([...A.keys(), ...B.keys()])].sort((x, y) => LEAGUES.findIndex(l => l.s === x) - LEAGUES.findIndex(l => l.s === y));
+      if (!slugs.length) return;
+      const tot = mp => [...mp.values()].reduce((t, v) => t + v, 0);
+      const el = document.getElementById("cmpcomp"); if (!el) return;
+      el.innerHTML = `<div class="cmsec">Competizioni della stagione · partite giocate</div>${slugs.map(sl => `<div class="cmr"><b>${A.get(sl) ?? "–"}</b><span class="cmc">${leagueLogo(sl) ? `<img src="${esc(leagueLogo(sl))}" alt="">` : ""}${esc((BY[sl] || {}).n || INTL_N[sl] || sl)}</span><b>${B.get(sl) ?? "–"}</b></div>`).join("")}
+        <div class="cmr tot"><b>${tot(A)}</b><span>Totale partite</span><b>${tot(B)}</b></div>`;
+    }).catch(() => {});
     h2hFromSchedules(m).then(() => { const d = document.getElementById("cmph2h"); if (d) d.innerHTML = h2hHtml(H2H.get(m.home.id + "-" + m.away.id) || [], m); }).catch(() => {});
     b.querySelector("[data-cmpback]").onclick = () => openCompare(f);
   };
@@ -3415,7 +3463,7 @@ function playerLinksHtml(p, wiki){
   const espn = p.id ? `https://www.espn.com/soccer/player/_/id/${encodeURIComponent(p.id)}` : "";
   return `<div class="seclbl" style="margin:16px 4px 8px">Approfondisci</div><div class="srcs">${srcLink(wiki, "Wikipedia")}${srcLink(tm, "Transfermarkt")}${srcLink(espn, "ESPN")}</div>`;
 }
-const CAREER = new Map(Object.entries(store.get("career1") || {}));
+const CAREER = new Map(Object.entries(store.get("career2") || {}));
 async function playerCareer(p){
   const k = String(p.id || p.name), c = CAREER.get(k);
   if (c && Date.now() - c.t < 14 * 864e5) return c;
@@ -3450,13 +3498,17 @@ async function playerCareer(p){
         const isNat = id => claimIds(ents[id] || {}, "P31").some(t => /^(Q6979593|Q1194951|Q20732622|Q20738811|Q2416217)$/.test(t)) || /nazionale|national/i.test(lab(id));
         const fix = n => ALBO_IT[n] || n.replace(/^Football Club Internazionale Milano$/i, "Inter").replace(/^F\.?C\.? Internazionale Milano$/i, "Inter").replace(/^Internazionale$/i, "Inter");
         const list = rows.filter(x => lab(x.id)).sort((x, y) => x.a - y.a || (x.b || 9999) - (y.b || 9999));
-        const club = list.filter(x => !isNat(x.id)), nat = list.filter(x => isNat(x.id));
+        /* stesso club senza interruzioni (es. prestito con obbligo e poi acquisto): una sola riga con i totali */
+        const merge = arr => arr.reduce((o, x) => { const p = o[o.length - 1];
+          if (p && p.id === x.id && p.b && (x.a - p.b) <= 1){ p.b = x.b; p.pr = p.pr != null && x.pr != null ? p.pr + x.pr : (p.pr ?? x.pr); p.g = p.g != null && x.g != null ? p.g + x.g : (p.g ?? x.g); p.loan = p.loan && x.loan; }
+          else o.push(Object.assign({}, x)); return o; }, []);
+        const club = merge(list.filter(x => !isNat(x.id))), nat = merge(list.filter(x => isNat(x.id)));
         const line = x => `<div class="cr${x.b ? "" : " now"}"><span class="cy">${x.a}${x.b ? (x.b !== x.a ? "–" + x.b : "") : "–oggi"}</span><b>${esc(fix(lab(x.id)))}${x.loan ? ` <em>prestito</em>` : ""}</b><span class="cn">${x.pr != null ? x.pr + " pres." : ""}${x.g != null ? ` · ${x.g} gol` : ""}</span></div>`;
         out.html = `<div class="seclbl" style="margin:16px 4px 8px">Carriera</div><div class="sheet car">${club.map(line).join("")}${nat.length ? `<div class="crh">Nazionali</div>${nat.map(line).join("")}` : ""}</div><p class="note">Fonte: Wikidata${out.wiki ? " / Wikipedia" : ""}. Presenze e gol dove indicati.</p>`;
       }
     }
   } catch {}
-  CAREER.set(k, out); try { store.set("career1", Object.fromEntries([...CAREER].slice(-300))); } catch {}
+  CAREER.set(k, out); try { store.set("career2", Object.fromEntries([...CAREER].slice(-300))); } catch {}
   return out;
 }
 
@@ -3466,12 +3518,16 @@ function toast(msg){ const old = document.getElementById("themetoast"); if (old)
 /* ---------- Giocatori da seguire (nelle Mie, senza notifiche) ---------- */
 const FOLLOW = () => store.get("followP") || [];
 const isFollowed = id => FOLLOW().some(x => String(x.id) === String(id));
-const followBtn = p => p.id ? `<button class="iconbtn favtog pfollow${isFollowed(p.id) ? " on" : ""}" data-follow="${esc(String(p.id))}" aria-label="Segui il giocatore">${isFollowed(p.id) ? ICONS.star : ICONS.starO}</button>` : "";
+const fpData = p => ({ id:String(p.id), name:p.name, team:p.team, teamId:p.teamId, teamLogo:p.teamLogo, slug:p.slug, age:p.age, posName:p.posName, nat:p.nat, jersey:p.jersey });
+const followBtn = p => p.id ? `<button class="iconbtn favtog pfollow${isFollowed(p.id) ? " on" : ""}" data-follow="${esc(String(p.id))}" data-fp="${esc(JSON.stringify(fpData(p)))}" aria-label="Segui il giocatore">${isFollowed(p.id) ? ICONS.star : ICONS.starO}</button>` : "";
 let FOLLOW_P = new Map();
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-follow]"); if (!b) return;
-  const id = b.dataset.follow, cur = FOLLOW(), p = FOLLOW_P.get(id);
-  const nx = isFollowed(id) ? cur.filter(x => String(x.id) !== id) : (p ? [...cur, { id:String(p.id), name:p.name, team:p.team, teamId:p.teamId, teamLogo:p.teamLogo, slug:p.slug, age:p.age, posName:p.posName, nat:p.nat, jersey:p.jersey }] : cur);
+  e.preventDefault(); e.stopPropagation();
+  if (b._t && Date.now() - b._t < 600) return; b._t = Date.now();          // un solo tocco alla volta (iPhone a volte ne manda due)
+  const id = b.dataset.follow, cur = FOLLOW();
+  let p = FOLLOW_P.get(id); if (!p) { try { p = JSON.parse(b.dataset.fp || "null"); } catch {} }
+  const nx = isFollowed(id) ? cur.filter(x => String(x.id) !== id) : (p ? [...cur, fpData(p)] : cur);
   store.set("followP", nx.slice(-20));
   b.classList.toggle("on", isFollowed(id)); b.innerHTML = isFollowed(id) ? ICONS.star : ICONS.starO;
   toast(isFollowed(id) ? "Aggiunto ai giocatori che segui" : "Tolto dai giocatori che segui");
@@ -4105,8 +4161,26 @@ async function wdSearch(q){
 }
 document.addEventListener("click", e => {
   const a = e.target.closest("[data-wds]"); if (a){ openStadium(a.dataset.wds); return; }
-  const b = e.target.closest("[data-wdc]"); if (b){ openCoach(b.dataset.wdc); }
+  const b = e.target.closest("[data-wdc]"); if (b){ openCoach(b.dataset.wdc, b.dataset.ctid ? { tid:b.dataset.ctid, sl:b.dataset.csl, nm:b.dataset.cnm } : null); }
 });
+/* Bilancio dell'allenatore nella stagione in corso con la squadra (vittorie, pareggi, sconfitte, anche per competizione) */
+async function coachRecord(ctx){
+  const f = { id:ctx.tid, name:ctx.nm, full:ctx.nm, home:ctx.sl, key:"t" + ctx.tid };
+  const all = await seasonOf(f); if (!all || !all.length) return "";
+  const played = all.filter(m => m.state === "post"); if (!played.length) return "";
+  const tally = ms => { const o = ms.map(m => outcome(m, f.id)); return { n:ms.length, w:o.filter(x => x === "w").length, d:o.filter(x => x === "d").length, l:o.filter(x => x === "l").length }; };
+  const T = tally(played), by = new Map(); played.forEach(m => { if (!by.has(m.slug)) by.set(m.slug, []); by.get(m.slug).push(m); });
+  const pct = T.n ? Math.round(T.w / T.n * 100) : 0;
+  return `<div class="seclbl" style="margin:16px 4px 8px">Stagione in corso con ${esc(ctx.nm)}</div><div class="sheet recap"><div><b>${T.n}</b><span>Partite</span></div><div class="w"><b>${T.w}</b><span>Vinte</span></div><div><b>${T.d}</b><span>Pari</span></div><div class="l"><b>${T.l}</b><span>Perse</span></div><div><b>${pct}%</b><span>Vittorie</span></div></div>
+    <div class="sheet car" style="margin-top:8px">${[...by].map(([sl, ms]) => { const x = tally(ms), L = BY[sl] || { n:INTL_N[sl] || sl };
+      return `<div class="cr"><span class="cy">${leagueLogo(sl) ? `<img src="${esc(leagueLogo(sl))}" alt="" style="width:22px;height:22px;object-fit:contain">` : ""}</span><b>${esc(L.n)}</b><span class="cn">${x.n} part. · ${x.w}V ${x.d}N ${x.l}P</span></div>`; }).join("")}</div>`;
+}
+/* nome Wikidata ("AC Milan", "FC Inter", "SSC Napoli") › squadra dell'app con stemma ESPN */
+function matchTeam(idx, label){
+  const cl = x => nz(String(x || "")).replace(/\b(a\.?c\.?|f\.?c\.?|s\.?s\.?c\.?|a\.?s\.?|s\.?s\.?|u\.?s\.?|calcio|football club|club|f\.?c\.?d\.?|1\d{3}|internazionale milano)\b/g, " ").replace(/\s+/g, " ").trim();
+  const k = cl(ALBO_IT[label] || label); if (!k) return null;
+  return idx.find(t => cl(t.full) === k || cl(t.name) === k) || idx.find(t => cl(t.full).includes(k) || k.includes(cl(t.name))) || null;
+}
 async function wdEnt(id, props){ return ((await wd(`action=wbgetentities&ids=${id}&props=${props || "claims|labels|sitelinks"}&languages=it|en&sitefilter=itwiki|enwiki`)).entities || {})[id] || null; }
 async function wdLabels(ids){ if (!ids.length) return {}; const E = (await wd(`action=wbgetentities&ids=${[...new Set(ids)].slice(0, 45).join("|")}&props=labels&languages=it|en`)).entities || {}; const o = {}; for (const k in E) o[k] = ALBO_IT[wdLabel(E[k])] || wdLabel(E[k]); return o; }
 async function openStadium(id){
@@ -4124,12 +4198,20 @@ async function openStadium(id){
     b.innerHTML = `${img ? `<div class="stimg"><img src="${esc(img)}" alt="" onerror="this.parentNode.remove()"></div>` : ""}
       <div class="nv-h" style="margin-top:${img ? 12 : 34}px"><b>${esc(name)}</b><span>${esc(city)}</span></div>
       <div class="sheet facts">${[capN && ["Capienza", capN.toLocaleString("it-IT") + " posti"], op && ["Inaugurato", op], city && ["Città", city]].filter(Boolean).map(([k, v]) => `<div><span>${k}</span><b>${esc(String(v))}</b></div>`).join("")}</div>
-      ${occ.length ? `<div class="seclbl" style="margin:16px 4px 8px">Ci giocano</div><div class="sheet">${occ.map(o => `<div class="cr"><span class="cy"></span><b>${esc(L[o] || "")}</b><span></span></div>`).join("")}</div>` : ""}
+      ${occ.length ? `<div class="seclbl" style="margin:16px 4px 8px">Ci giocano</div><div class="sheet" id="stocc">${occ.map(o => `<div class="cr"><span class="cy"></span><b>${esc(L[o] || "")}</b><span></span></div>`).join("")}</div>` : ""}
       <div class="seclbl" style="margin:16px 4px 8px">Approfondisci</div><div class="srcs">${ll ? srcLink(`https://maps.apple.com/?ll=${ll.latitude},${ll.longitude}&q=${encodeURIComponent(name)}`, "Mappa") : ""}${srcLink(wdWiki(e), "Wikipedia")}${srcLink(tm, "Transfermarkt")}</div>
       <p class="note">Fonte: Wikidata / Wikipedia.</p>`;
+    /* squadre che ci giocano: con lo stemma ufficiale e il nome usato nell'app, toccabili */
+    if (occ.length) teamsIndex().then(idx => {
+      const el = b.querySelector("#stocc"); if (!el) return;
+      el.innerHTML = occ.map(o => { const t = matchTeam(idx, L[o] || ""); return t
+        ? `<div class="sres" data-stt="${esc(t.id)}"><span class="spot">${crest(t.logo, t.name)}</span><div class="who"><b>${esc(t.full || t.name)}</b><span>${esc(leagueName(t))}</span></div><span class="chev">›</span></div>`
+        : `<div class="sres"><span class="spot"><span class="crest ph">${initials(L[o] || "")}</span></span><div class="who"><b>${esc(L[o] || "")}</b></div></div>`; }).join("");
+      el.onclick = e => { const x = e.target.closest("[data-stt]"); if (!x) return; const t = idx.find(y => y.id === x.dataset.stt); if (t){ removeSheet("ovS"); openTeam(Object.assign({ key:"t" + t.id, home:t.slug }, t)); } };
+    }).catch(() => {});
   } catch { b.innerHTML = `<div class="sheet" style="margin-top:40px">${emptyBox("Scheda non disponibile", "Non riesco a caricare i dati dello stadio. Riprova tra poco.")}</div>`; }
 }
-async function openCoach(id){
+async function openCoach(id, ctx){
   const b = makeSheet("ovK", 55, "Allenatore");
   try {
     const e = await wdEnt(id); if (!e) throw 0;
@@ -4144,7 +4226,9 @@ async function openCoach(id){
         <div class="tt"><h1>${esc(name)}</h1><div class="sub">${cur ? "Allenatore " + esc(L[cur.id] || "") : "Allenatore"}</div></div></div>
       <div class="sheet facts">${[age && ["Età", age + " anni"], nat[0] && ["Nazionalità", L[nat[0]]], pob[0] && ["Nato a", L[pob[0]]]].filter(Boolean).map(([k, v]) => `<div><span>${k}</span><b>${esc(String(v))}</b></div>`).join("")}</div>
       ${car.length ? `<div class="seclbl" style="margin:16px 4px 8px">Squadre allenate</div><div class="sheet car">${car.map(x => `<div class="cr${x.b ? "" : " now"}"><span class="cy">${x.a}${x.b ? (x.b !== x.a ? "–" + x.b : "") : "–oggi"}</span><b>${esc(L[x.id] || "")}</b><span></span></div>`).join("")}</div>` : ""}
-      <div class="seclbl" style="margin:16px 4px 8px">Approfondisci</div><div class="srcs">${srcLink(wdWiki(e), "Wikipedia")}${srcLink(tm, "Transfermarkt")}</div><p class="note">Fonte: Wikidata / Wikipedia.</p>`;
+      <div id="crec"></div>
+      <div class="seclbl" style="margin:16px 4px 8px">Approfondisci</div><div class="srcs">${srcLink(wdWiki(e), "Wikipedia")}${srcLink(tm, "Transfermarkt")}</div><p class="note">Fonte: Wikidata / Wikipedia; bilancio della stagione: ESPN. Il bilancio di tutta la carriera da allenatore non ha una fonte gratuita affidabile: lo trovi su Transfermarkt.</p>`;
+    if (ctx && ctx.tid && ctx.sl) coachRecord(ctx).then(h => { const el = b.querySelector("#crec"); if (el && h) el.innerHTML = h; }).catch(() => {});
   } catch { b.innerHTML = `<div class="sheet" style="margin-top:40px">${emptyBox("Scheda non disponibile", "Non riesco a caricare i dati dell'allenatore. Riprova tra poco.")}</div>`; }
 }
 /* ---------- Ricerca rapida: cercati di recente e squadre più cercate (solo su questo dispositivo) ---------- */
@@ -4421,10 +4505,16 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.7", APP_DATE = "30 novembre 2026";
+const APP_VER = "6.8", APP_DATE = "30 novembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
+  ["6.8", "30 novembre 2026", ["iPad: nella scheda della partita il campo si vede intero in una schermata. In verticale le panchine sono sulla destra; in orizzontale il campo si gira (casa a sinistra, ospiti a destra) e le panchine sono sotto. Sull'iPhone non cambia nulla.",
+    "Stellina dei giocatori: diventa piena quando lo segui, e non si blocca più dopo averlo tolto.",
+    "Allenatore: bilancio della stagione in corso con la sua squadra (partite, vittorie, pareggi, sconfitte, anche per competizione); facce più vicine al viso.",
+    "Stadio: le squadre che ci giocano hanno lo stemma ufficiale e si aprono con un tocco.",
+    "Carriera del giocatore: gli anni di fila nello stesso club (anche prestito e poi acquisto) sono in una sola riga con i totali.",
+    "Testa a testa: competizioni della stagione con le partite giocate da ciascuna squadra, e il totale."]],
   ["6.7", "30 novembre 2026", ["La Serie C (Lega Pro) ha il suo logo ufficiale, al posto della scritta \"C · Lega Pro\"."]],
   ["6.6", "30 novembre 2026", ["Loghi ufficiali per Supercoppa tedesca, Supercoppa francese, Johan Cruijff Schaal, Scottish Cup, Scottish League Cup e Community Shield (prima c'era un trofeo disegnato)."]],
   ["6.5", "30 novembre 2026", ["Le linee del campo sullo sfondo sono centrate sulla colonna delle partite, non più su tutto lo schermo."]],
