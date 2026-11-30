@@ -1530,6 +1530,12 @@ html[data-theme="light"] .bigc.k-champ{background:linear-gradient(160deg,#e8f1ff
 html[data-theme="light"] .bigc.k-salv{background:linear-gradient(160deg,#eef0f4,#fff);border-color:rgba(102,112,126,.25)}
 html[data-theme="light"] .bigall{background:var(--sheet);border-color:var(--line)}
 @media (min-width:700px){ #ovBWS{max-width:min(1100px,calc(100vw - 48px))} }
+
+.lr-1{display:block;font-style:normal;font-size:12.5px;font-weight:600;color:var(--fg);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrd[open] .lr-1{display:none}
+.lr-heads{list-style:none;margin:0;padding:10px 14px 8px;display:flex;flex-direction:column;gap:6px;border-bottom:1px solid var(--line)}
+.lr-heads li{position:relative;padding-left:14px;font-size:13.5px;font-weight:600;line-height:1.35}
+.lr-heads li::before{content:"";position:absolute;left:2px;top:.55em;width:5px;height:5px;border-radius:50%;background:var(--acc,#4fa9ff)}
 </style>
 </head>
 <body>
@@ -2350,7 +2356,8 @@ async function viewMie(){
        <button class="chip press" data-f="pl" aria-current="${S.fav === "pl"}"><span class="ico">${ICONS.starO}</span>Giocatori</button>
        <button class="chip press edit" data-edit aria-label="Modifica squadre preferite"><span class="ico">${ICONS.edit}</span>Modifica</button></div>
      <div id="favbody"><div class="cards"><div class="card"><div class="skel"></div></div><div class="card"><div class="skel"></div></div></div></div>`;
-  $("#chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b || b.hasAttribute("data-edit")) return; S.fav = b.dataset.f; save(); viewMie(); });
+  keepChips($("#chips"), "mie");
+  $("#chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b || b.hasAttribute("data-edit")) return; CHIPS_X.mie = $("#chips").scrollLeft; S.fav = b.dataset.f; save(); viewMie(); });
   Promise.all(FAVS.map(resolveFav)).then(() => {
     if (S.tab !== "mie") return;
     $("#chips").querySelectorAll(".chip").forEach(b => { const f = FAVS.find(x => x.key === b.dataset.f); if (!f) return; const c = b.querySelector(".crest"); if (f.logo && c && c.tagName !== "IMG") c.outerHTML = crest(f.logo, f.name); });
@@ -3686,6 +3693,15 @@ async function playerCareer(p){
 function toast(msg){ const old = document.getElementById("themetoast"); if (old) old.remove();
   const t = document.createElement("div"); t.id = "themetoast"; t.textContent = msg;
   document.body.appendChild(t); setTimeout(() => { t.style.opacity = "0"; }, 1600); setTimeout(() => t.remove(), 2100); }
+/* ---------- Filtri a pillola: dopo un tocco la fila resta dov'era e il filtro scelto resta in vista ---------- */
+const CHIPS_X = {};
+function keepChips(el, key){
+  if (!el) return;
+  if (CHIPS_X[key] != null) el.scrollLeft = CHIPS_X[key];
+  const a = el.querySelector('[aria-current="true"]');
+  if (a){ const l = a.offsetLeft - el.offsetLeft, rgt = l + a.offsetWidth; if (l < el.scrollLeft + 8 || rgt > el.scrollLeft + el.clientWidth - 8) el.scrollLeft = Math.max(0, l - (el.clientWidth - a.offsetWidth) / 2); }
+  el.addEventListener("scroll", () => { CHIPS_X[key] = el.scrollLeft; }, { passive:true });
+}
 /* ---------- Giocatori da seguire (nelle Mie, senza notifiche) ---------- */
 const FOLLOW = () => store.get("followP") || [];
 const isFollowed = id => FOLLOW().some(x => String(x.id) === String(id));
@@ -4120,11 +4136,41 @@ function openSfide(){
       ${why ? `<span class="bg-w">${esc(why)}</span>` : ""}</div>`).join("")}</div>`).join("")
         : `<div class="sheet">${emptyBox("Nessuna sfida", "Con questo filtro non ci sono partite nei prossimi 7 giorni.")}</div>`}`;
   };
-  draw();
-  body.addEventListener("click", e => { const c = e.target.closest("[data-sff]"); if (!c) return; SF_F = c.dataset.sff; draw(); });
+  const draw2 = () => { draw(); keepChips(body.querySelector(".sfchips"), "sf"); };
+  CHIPS_X.sf = null; draw2();
+  body.addEventListener("click", e => { const c = e.target.closest("[data-sff]"); if (!c) return; CHIPS_X.sf = c.parentNode.scrollLeft; SF_F = c.dataset.sff; draw2(); });
 }
 document.addEventListener("click", e => { if (e.target.closest("[data-sfall]")) { SF_F = "all"; openSfide(); } });
 
+/* I titoli della giornata, come in un giornale: capolista, tonfi, sorprese, goleade, conferme */
+function roundHeads(rd, L){
+  const T = TOPS.get(L.s), tab = (T && T.tab) || {}, n = (T && T.n) || 20;
+  const rk = t => (tab[String(t.id)] || [])[0] || 0;
+  const big = t => BIG_RE.test(t.full || t.name || "");
+  const ord = x => x === 1 ? "1ª" : x + "ª";
+  const out = [];
+  for (const m of rd){
+    const hs = +m.home.score, as = +m.away.score; if (isNaN(hs) || isNaN(as)) continue;
+    const sc = `${hs}-${as}`, H = m.home, A = m.away, rh = rk(H), ra = rk(A);
+    const W = hs > as ? H : as > hs ? A : null, Lo = W ? (W === H ? A : H) : null, rw = W && rk(W), rl = Lo && rk(Lo);
+    const vs = `${H.name}–${A.name} ${sc}`;
+    let t = null;
+    const cap = rh === 1 ? H : ra === 1 ? A : null;
+    if (cap){
+      const o = cap === H ? A : H;
+      t = [1, W === cap ? `La capolista ${cap.name} non si ferma: ${vs}` : W ? `Cade la capolista ${cap.name}: ${vs}` : `Frenata della capolista ${cap.name}: ${vs}`];
+    }
+    else if (W && rl && rw && rl <= 6 && rw - rl >= 8) t = [2, big(Lo) ? `Tonfo ${Lo.name} contro ${W.name}: ${vs}` : `Colpo ${W.name}, battuto ${Lo.name}: ${vs}`];
+    else if (W && Math.abs(hs - as) >= 3) t = [3, `Goleada ${W.name}: ${vs}`];
+    else if (W && rw && rw <= 5 && !big(W)) t = [4, `Continua la corsa di ${W.name}, ora ${ord(rw)}: ${vs}`];
+    else if (W && rw && rw <= 4) t = [5, `Conferma ${W.name}: ${vs}`];
+    else if (!W && big(H) && big(A)) t = [5, `Pari tra grandi: ${vs}`];
+    else if (W && rl && rl <= 4) t = [3, `Stop per ${Lo.name}: ${vs}`];
+    else if (W && rw > n - 4 && rl && rl < n - 8) t = [4, `Vittoria preziosa per ${W.name}: ${vs}`];
+    if (t) out.push(t);
+  }
+  return out.sort((a,b) => a[0] - b[0]).slice(0, 4).map(x => x[1]);
+}
 /* ---------- Riepilogo dell'ultima giornata (in Classifica, chiuso: si apre con un tocco) ---------- */
 async function lastRound(L){
   const now = Date.now(), keys = [0,1,2,3,4,5,6,7].map(i => dayKey(new Date(now - i * 864e5)));
@@ -4134,10 +4180,11 @@ async function lastRound(L){
   const lastD = post[post.length - 1].date.getTime();
   const rd = post.filter(m => lastD - m.date.getTime() < 3.5 * 864e5);
   const goals = rd.reduce((t, m) => t + (+m.home.score || 0) + (+m.away.score || 0), 0);
-  const big = rd.slice().sort((a,b) => Math.abs(b.home.score - b.away.score) - Math.abs(a.home.score - a.away.score))[0];
+  await loadTops([L]).catch(() => {});
+  const heads = roundHeads(rd, L);
   const d0 = rd[0].date, d1 = rd[rd.length - 1].date, per = dayKey(d0) === dayKey(d1) ? fmt(d0, { day:"numeric", month:"long" }) : `${fmt(d0, { day:"numeric" })}–${fmt(d1, { day:"numeric", month:"long" })}`;
-  return `<details class="lrd sheet"><summary><span class="lr-h"><b>Ultima giornata</b><small>${esc(per)} · ${rd.length} partite · ${goals} gol${big && Math.abs(big.home.score - big.away.score) >= 3 ? ` · goleada ${esc(big.home.name)}–${esc(big.away.name)} ${esc(big.home.score)}-${esc(big.away.score)}` : ""}</small></span><span class="chev">›</span></summary>
-    <div class="rows">${rd.map(m => matchRow(m, L)).join("")}</div></details>`;
+  return `<details class="lrd sheet"><summary><span class="lr-h"><b>Ultima giornata</b><small>${esc(per)} · ${rd.length} partite · ${goals} gol</small>${heads.length ? `<em class="lr-1">${esc(heads[0])}</em>` : ""}</span><span class="chev">›</span></summary>
+    ${heads.length > 1 ? `<ul class="lr-heads">${heads.map(h => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}<div class="rows">${rd.map(m => matchRow(m, L)).join("")}</div></details>`;
 }
 /* ---------- Formazioni a schermo intero: le due squadre in una sola schermata, pronte per l'istantanea ---------- */
 let LU_SNAP = null;
@@ -4809,7 +4856,7 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.9.3", APP_DATE = "30 novembre 2026";
+const APP_VER = "6.9.4", APP_DATE = "30 novembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
@@ -4818,7 +4865,8 @@ const NOVITA = [
     "Versione per computer: su schermi larghi con il mouse le partite stanno su due colonne, righe e pulsanti reagiscono al passaggio del mouse, e ci sono i tasti rapidi (frecce per cambiare giorno, R per aggiornare, 1–5 per le sezioni). Su iPhone e iPad non cambia nulla.",
     "Inter U23: sotto la classifica la fonte e la data, sia della classifica sia dei risultati; se la classifica è più vecchia delle ultime partite c'è un avviso.",
     "In Partite, oggi, le sfide della settimana: le 5 più importanti dei prossimi 7 giorni (derby, vertice, zona Champions, salvezza, grandi club). Con \"Vedi tutte\" si apre la pagina completa con i filtri e il motivo di ogni sfida.",
-    "In Classifica, l'ultima giornata: un riquadro che si apre con un tocco, con risultati, gol totali ed eventuale goleada.",
+    "In Classifica, l'ultima giornata: un riquadro che si apre con un tocco, con i titoli della giornata (capolista, tonfi, sorprese, goleade, conferme) e tutti i risultati.",
+    "Filtri a pillola (Le mie, Sfide della settimana, Record): dopo un tocco la fila non torna più all'inizio e il filtro scelto resta in vista.",
     "Scheda squadra: media gol fatti e subiti a partita e porte inviolate."]],
   ["6.8", "30 novembre 2026", ["iPad: nella scheda della partita il campo si vede intero in una schermata. In verticale le panchine sono sulla destra; in orizzontale il campo si gira (casa a sinistra, ospiti a destra) e le panchine sono sotto. Sull'iPhone non cambia nulla.",
     "Stellina dei giocatori: diventa piena quando lo segui, e non si blocca più dopo averlo tolto.",
@@ -4962,7 +5010,8 @@ async function viewRecord(){
       <span class="spot">${compLogo(slug)}</span><div class="who"><span>${esc(t)}</span><b>${esc(who)}</b>${when ? `<small>${esc(when)}</small>` : ""}</div><div class="hv">${esc(v)}</div></div>`).join("")}</div>
     <p class="note" style="text-align:center;margin-top:12px">Record verificati sulle fonti ufficiali. Revisione annuale il 15 luglio.</p>`;
   $("#rec").innerHTML = html;
-  $("#rcat").addEventListener("click", e => { const b = e.target.closest("[data-rc]"); if (!b) return; S.rcat = b.dataset.rc; save(); viewRecord(); });
+  keepChips($("#rcat"), "rec");
+  $("#rcat").addEventListener("click", e => { const b = e.target.closest("[data-rc]"); if (!b) return; CHIPS_X.rec = $("#rcat").scrollLeft; S.rcat = b.dataset.rc; save(); viewRecord(); });
 }
 
 /* ---------- ACCADDE OGGI ---------- */
