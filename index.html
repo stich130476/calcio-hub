@@ -1207,6 +1207,42 @@ html[data-theme="light"] .wl-b .wl-go{background:linear-gradient(180deg,#2f6bff,
 .lf-p{flex:1;min-height:0;width:100%;display:flex;justify-content:center;align-items:flex-start}
 .lf-p .pitch{margin:4px 0 0;height:100%;width:auto;max-width:100%;aspect-ratio:68/128}
 .lf-f{font:700 10px var(--f-num);letter-spacing:.16em;text-transform:uppercase;color:var(--mute);opacity:.7;padding-top:4px}
+
+/* Campo stile "verde chiaro" (6.0): erba a strisce diagonali, foto su fondo bianco, nomi leggibili, eventi sui giocatori */
+.pwrap{margin:6px 0 10px}
+.ptm{display:flex;align-items:center;gap:9px;padding:8px 16px}
+.ptm .crest{width:26px;height:26px}
+.ptm b{font:800 17px var(--f-num);color:var(--fg)}
+.ptm span{font:600 16px var(--f-num);color:var(--fg2)}
+.pwrap .pitch{margin:0 6px;border-radius:6px;border:0;box-shadow:none;
+  background:repeating-linear-gradient(135deg,rgba(255,255,255,.16) 0 9%,rgba(255,255,255,0) 9% 18%),linear-gradient(180deg,#bfe8cb,#b3e2c1)}
+.pwrap .pitch .ln{border-color:rgba(255,255,255,.95);border-width:2px}
+.pwrap .pitch .half{border-width:2px 0 0}
+.pwrap .pitch .pdot{background:#fff}
+.pwrap .pitch .pl .hw{border:0;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.pwrap .pitch .pl::before{display:none}
+.pwrap .pitch .pl{width:78px;margin-left:-39px}
+.pwrap .pitch .pl b{font:600 12.5px/1.2 var(--f-num);color:#14233f;text-shadow:none;max-width:78px;margin-top:2px}
+.pwrap .pitch .pl b em{color:#14233f;font-weight:700}
+.pwrap .pitch .pl .hw .hs.ph{color:#14233f;background:#fff}
+.pitch .pv{position:absolute;z-index:3;display:inline-flex;align-items:center;gap:2px}
+.pitch .pg,.pitch .pog{top:-3px;left:calc(50% - var(--hsz) / 2 - 10px);height:18px;padding:0 3px 0 1px;border-radius:9px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.pitch .pg .bimg,.pitch .pog .bimg{width:15px;height:15px}
+.pitch .pg i,.pitch .pog i{font:800 9px var(--f-num);font-style:normal;color:#14233f}
+.pitch .pog i{color:#e0344a}
+.pitch .pc{top:calc(var(--hsz) - 14px);left:calc(50% - var(--hsz) / 2 - 6px);width:10px;height:14px;border-radius:2px;box-shadow:0 0 0 2px #fff}
+.pitch .pc.y{background:#f7d21a}.pitch .pc.r{background:#e0344a}
+.pitch .po{top:calc(var(--hsz) - 14px);left:calc(50% + var(--hsz) / 2 - 16px);height:18px;padding:0 3px 0 5px;border-radius:9px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.pitch .po i{font:700 10px var(--f-num);font-style:normal;color:#14233f}
+.pitch .po svg{width:14px;height:14px}
+.pitch .cap{display:inline-grid;place-items:center;width:15px;height:15px;margin-right:4px;border-radius:50%;background:#14233f;color:#fff;font:800 9px var(--f-num);vertical-align:1px}
+/* di notte lo stesso campo, in un verde più profondo */
+html:not([data-theme="light"]) .pwrap .pitch{background:repeating-linear-gradient(135deg,rgba(255,255,255,.045) 0 9%,rgba(255,255,255,0) 9% 18%),linear-gradient(180deg,#1f5a40,#1a4f38)}
+html:not([data-theme="light"]) .pwrap .pitch .ln{border-color:rgba(255,255,255,.55)}
+html:not([data-theme="light"]) .pwrap .pitch .pl b,html:not([data-theme="light"]) .pwrap .pitch .pl b em{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.lf-p .pwrap{height:100%;display:flex;flex-direction:column;align-items:center;margin:0}
+.lf-p .pwrap .pitch{flex:none;height:calc(100% - 84px);width:auto;max-width:100%;aspect-ratio:68/128;margin:0}
+.lf-p .ptm{padding:5px 8px}
 </style>
 </head>
 <body>
@@ -2671,6 +2707,7 @@ async function openMatch(slug, id, again){
       }).join("");
     };
     const head = (rr, t) => `<div class="fm">${crest(t.logo, t.name)}${esc(rr.formation || "")}</div>`;
+    m._ke = d.keyEvents || [];
     const pitch = pitchHtml(rH, rA, m);
     LU_SNAP = { m, L };
     const mode = pitch && store.get("luMode") !== "list" ? "pitch" : "list";
@@ -3366,17 +3403,43 @@ function pitchLines(rr){
   for (const c of counts){ lines.push(sorted.slice(i, i + c).sort((a,b) => sk(a) - sk(b) || fp(a) - fp(b))); i += c; }
   return lines;
 }
+/* Eventi della partita per giocatore (gol, cartellini, minuto di uscita), dai fatti salienti ESPN */
+function luEvents(ke){
+  const nmKey = n => (n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const by = new Map(), get = id => { if (!by.has(id)) by.set(id, { g:0, og:0, yc:0, rc:0, out:"" }); return by.get(id); };
+  const nm = new Map();
+  (ke || []).forEach(k => {
+    const t = ((k.type && (k.type.type || k.type.text)) || "").toLowerCase(), pp = (k.participants || []).map(x => x.athlete || {});
+    const clk = (k.clock && k.clock.displayValue) || "";
+    pp.forEach(a => { if (a.id && a.displayName) nm.set(nmKey(a.displayName), String(a.id)); });
+    if (/subst/.test(t)){
+      let outId = pp[1] && pp[1].id ? String(pp[1].id) : "";
+      const mm = /replaces ([^.,]+)/i.exec(k.text || ""); if (!outId && mm) outId = nm.get(nmKey(mm[1].trim())) || "n:" + nmKey(mm[1].trim());
+      if (outId) get(outId).out = clk;
+    } else if (k.scoringPlay || /goal|penalty---scored|own/.test(t)){
+      if (pp[0] && pp[0].id){ if (/own/.test(t)) get(String(pp[0].id)).og++; else get(String(pp[0].id)).g++; }
+    } else if (/red/.test(t)){ if (pp[0] && pp[0].id) get(String(pp[0].id)).rc++; }
+    else if (/yellow/.test(t)){ if (pp[0] && pp[0].id) get(String(pp[0].id)).yc++; }
+  });
+  return { get:(a) => by.get(String(a.id)) || by.get("n:" + nmKey(a.displayName || "")) || null };
+}
+const SWAP_IC = `<svg viewBox="0 0 16 16" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 7A5 5 0 0 1 12.4 4.6" stroke="#20b25a"/><path d="M12.6 2.2v2.6H10" stroke="#20b25a"/><path d="M12.8 9A5 5 0 0 1 3.6 11.4" stroke="#e0344a"/><path d="M3.4 13.8v-2.6H6" stroke="#e0344a"/></svg>`;
 function pitchHtml(rH, rA, m){
   const LH = pitchLines(rH), LA = pitchLines(rA);
   if (!LH || !LA) return "";
+  const EV = luEvents(m._ke);
   const surname = a => {                          // "J. Monteiro" › Monteiro; altrimenti il cognome che compare nel nome mostrato (non un secondo cognome)
     const sn = a.shortName || "", dn = a.displayName || sn, w = sn.split(" ");
     if (w.length > 1 && /\./.test(w[0])) return w.slice(1).join(" ");
     if (a.lastName && dn.toLowerCase().endsWith(a.lastName.toLowerCase())) return a.lastName;
     const d = dn.split(" "); return d.length > 1 ? d.slice(1).join(" ") : dn; };
   const one = (p, x, y, col, t) => {
-    const a = p.athlete || {}, sb = p.subbedOut ? `<span class="sb out">▼</span>` : p.subbedIn ? `<span class="sb in">▲</span>` : "";
-    return `<div class="pl" style="left:${x}%;top:${y}%;--plc:${col}" ${luData(a, p, t, m.slug)} role="button"><span class="hw">${pitchFace(a)}</span>${sb}<b><em>${esc(p.jersey || "")}</em>${esc(surname(a))}</b></div>`;
+    const a = p.athlete || {}, e = EV.get(a) || {};
+    const goals = (e.g ? `<span class="pv pg">${BALL}${e.g > 1 ? `<i>×${e.g}</i>` : ""}</span>` : "") + (e.og ? `<span class="pv pog">${BALL}<i>AG</i></span>` : "");
+    const card = e.rc ? `<span class="pv pc r"></span>` : e.yc ? `<span class="pv pc y"></span>` : "";
+    const out = e.out || p.subbedOut ? `<span class="pv po">${e.out ? `<i>${esc(e.out)}</i>` : ""}${SWAP_IC}</span>` : "";
+    const cap = p.captain || (a.captain === true) ? `<span class="cap">C</span>` : "";
+    return `<div class="pl" style="left:${x}%;top:${y}%;--plc:${col}" ${luData(a, p, t, m.slug)} role="button"><span class="hw">${pitchFace(a)}</span>${goals}${card}${out}<b>${cap}<em>${esc(p.jersey || "")}</em>${esc(surname(a))}</b></div>`;
   };
   const col = t => t.color && /^[0-9a-f]{6}$/i.test(t.color) && !/^(ffffff|000000)$/i.test(t.color) ? "#" + t.color + "aa" : "rgba(255,255,255,.18)";
   // casa in alto (attacca verso il basso, sinistra/destra specchiate), ospiti in basso: come FotMob, Sofascore e le app più diffuse
@@ -3384,10 +3447,10 @@ function pitchHtml(rH, rA, m){
     const y = bottom ? 92 - k * (38 / (L.length - 1)) : 5 + k * (38 / (L.length - 1));
     return ln.map((p, j) => { let x = (j + 0.5) * 100 / ln.length; if (!bottom) x = 100 - x; x = 5 + x * 0.9; return one(p, x, y, c, t); }).join("");
   }).join("");
-  return `<div class="pitch${Math.max(LH.length, LA.length) > 5 ? " dense" : ""}">
+  const trow = (t, rr, c) => `<div class="ptm ${c}">${crest(t.logo, t.name)}<b>${esc(t.name)}</b>${rr.formation ? `<span>• ${esc(rr.formation)}</span>` : ""}</div>`;
+  return `<div class="pwrap">${trow(m.home, rH, "top")}<div class="pitch${Math.max(LH.length, LA.length) > 5 ? " dense" : ""}">
     <div class="ln half"></div><div class="ln cc"></div><div class="ln box t"></div><div class="ln box b"></div><div class="ln sbox t"></div><div class="ln sbox b"></div><div class="ln arc t"></div><div class="ln arc b"></div><span class="pdot c"></span><span class="pdot t"></span><span class="pdot b"></span><div class="ln cor a"></div><div class="ln cor b2"></div><div class="ln cor c2"></div><div class="ln cor d"></div>
-    <div class="tl t">${crest(m.home.logo, m.home.name)}${esc(rH.formation || "")}</div><div class="tl b">${crest(m.away.logo, m.away.name)}${esc(rA.formation || "")}</div>
-    ${half(LH, false, col(m.home), m.home)}${half(LA, true, col(m.away), m.away)}</div>`;
+    ${half(LH, false, col(m.home), m.home)}${half(LA, true, col(m.away), m.away)}</div>${trow(m.away, rA, "bot")}</div>`;
 }
 
 /* ---------- Formazioni a schermo intero: le due squadre in una sola schermata, pronte per l'istantanea ---------- */
@@ -3396,7 +3459,7 @@ const LUFS_IC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 document.addEventListener("click", e => {
   if (e.target.closest("[data-lufsx]")){ const o = document.getElementById("lufs"); if (o) o.remove(); return; }
   if (!e.target.closest("[data-lufs]") || !LU_SNAP) return;
-  const src = document.querySelector("#ov .lupitch .pitch"); if (!src) return;
+  const src = document.querySelector("#ov .lupitch .pwrap"); if (!src) return;
   const { m, L } = LU_SNAP, ph = phase(m);
   const mid = m.state === "pre" ? `<span class="lf-t">${esc(timeOf(m.date))}</span>` : `<span class="lf-s">${esc(m.home.score ?? "")} – ${esc(m.away.score ?? "")}</span><small>${esc(ph.label)}</small>`;
   const o = document.createElement("div"); o.id = "lufs"; o.className = "lufs";
@@ -3969,7 +4032,8 @@ const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione
 const NOVITA = [
   ["6.0", "30 novembre 2026", ["La rinascita: nuovo tema \"Stadio\" con le linee del campo in filigrana, le intestazioni a strisce d'erba e i punteggi come il tabellone dello stadio.",
     "Nuovo gruppo \"Seconde divisioni\": Serie B, Serie C, Championship, LaLiga 2, 2. Bundesliga e Ligue 2, con partite, live, classifiche e zone colorate. Subito dopo il gruppo \"Nazionali\".",
-    "Campo delle formazioni più vero: erba tagliata, luce dei riflettori, lunetta, dischetti e bandierine, ombre sotto i giocatori.",
+    "Campo delle formazioni rifatto: erba verde chiaro a strisce diagonali (di notte in un verde più profondo), foto su fondo bianco, numero e cognome ben leggibili, squadre e moduli sopra e sotto il campo.",
+    "Sul campo si vedono gol, autogol, cartellini e il minuto di sostituzione di ogni giocatore.",
     "Storia come una bacheca: mensola dorata sotto l'albo d'oro e record come targhe incise.",
     "Scheda squadra con i colori sociali del club.",
     "Il campionato norvegese ha il suo logo (l'orso dell'Eliteserien), anche senza connessione.",
