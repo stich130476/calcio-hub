@@ -3629,7 +3629,15 @@ let FOTO = store.get("foto") || {};
 getJSON(FOTO_BASE + "foto.json", 300).then(r => { FOTO = (r.data && r.data.giocatori) || {}; store.set("foto", FOTO); }).catch(() => {});
 const myFace = (id, name, cls = "hs") => { const f = FOTO[String(id)];
   return f.foto ? `<img class="${cls} my" src="${FOTO_BASE + esc(f.foto)}?v=${APP_VER}" alt="" onerror="this.outerHTML='<span class=&quot;${cls} ph&quot;>${initials(name)}</span>'">` : `<span class="${cls} ph">${initials(name)}</span>`; };
-const faceImg = (id, name, cls = "hs") => FOTO[String(id)] ? myFace(id, name, cls) : `<img class="${cls}" src="${headUrl(id)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=&quot;${cls} ph&quot;>${initials(name)}</span>'">`;
+const faceOld = (id, name, cls = "hs") => FOTO[String(id)] ? myFace(id, name, cls) : `<img class="${cls}" src="${headUrl(id)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=&quot;${cls} ph&quot;>${initials(name)}</span>'">`;
+/* Facce dei giocatori (6.9.10): ritratti FotMob uniformi; la tabella ESPN→FotMob è nel repository (fm-giocatori.json).
+   Se FotMob non ha la foto si torna alle foto di prima (scelte da Stefano o ESPN). */
+let FMP = {};
+setTimeout(() => fetch(`${FOTO_BASE}fm-giocatori.json?v=${APP_VER}`).then(r => r.ok ? r.json() : {}).then(d => { FMP = d || {}; }).catch(() => {}), 0);   // dopo l'avvio (APP_VER è dichiarata più in basso)
+window.faceFb = el => { el.outerHTML = faceOld(el.dataset.pid, el.dataset.pn, el.dataset.pc); };
+const faceImg = (id, name, cls = "hs") => { const f = FMP[String(id)], fx = FOTO[String(id)];
+  if (!f || (fx && fx.foto === null)) return faceOld(id, name, cls);   // (fx serve solo a rispettare "niente foto")
+  return `<img class="${cls} fm" src="https://images.fotmob.com/image_resources/playerimages/${f}.png" alt="" loading="lazy" data-pid="${esc(String(id))}" data-pn="${esc(name || "")}" data-pc="${esc(cls)}" onerror="faceFb(this)">`; };
 async function teamRosa(f, key, box){
   box.innerHTML = `<div class="sheet"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>`;
   if (!f.home || !f.id) await teamMatches(f);
@@ -4330,17 +4338,29 @@ async function fillRoles(box){
 }
 /* Foto sul campo: prima ESPN; se ESPN non ce l'ha, Wikipedia (stessi controlli della scheda giocatore) */
 const NOH = new Set(store.get("noh") || []);
-function pitchFace(a){
+function pitchFace0(a){
   const id = String(a.id || ""), nm = a.displayName || "", w = store.get("wp2:" + id);
   if (FOTO[id]) return myFace(id, nm);
   // sul campo niente foto di Wikipedia (scattate in posti diversi, stonano): senza foto propria o ESPN c'è la maglia del club
   if (id && NOH.has(id)) return `<span class="hs ph">${initials(nm)}</span>`;
   return `<img class="hs" src="${headUrl(id)}" alt="" onerror="pitchMiss(this)">`;
 }
+const fmUrl = f => `https://images.fotmob.com/image_resources/playerimages/${f}.png`;
+const fmOk = id => FMP[id] && !(FOTO[id] && FOTO[id].foto === null);
+function pitchFace(a){
+  const id = String(a.id || "");
+  if (!fmOk(id)) return pitchFace0(a);
+  return `<img class="hs fm" src="${fmUrl(FMP[id])}" alt="" data-pid="${esc(id)}" data-pn="${esc(a.displayName || "")}" onerror="this.outerHTML=pitchFace0({id:this.dataset.pid,displayName:this.dataset.pn})">`;
+}
+function autoFace(p){
+  const id = String(p.id || "");
+  if (!fmOk(id)) return autoFace0(p);
+  return `<img class="hs fm" src="${fmUrl(FMP[id])}" alt="" loading="lazy" data-pid="${esc(id)}" data-pn="${esc(p.name || "")}" data-ph="${esc(p.head || "")}" onerror="this.outerHTML=autoFace0({id:this.dataset.pid,name:this.dataset.pn,head:this.dataset.ph||undefined})">`;
+}
 /* Foto in Rosa e Marcatori: stessa logica (scelte da Stefano › ESPN › Wikipedia).
    Il contenitore .face porta data-fid (id), data-pn (nome), data-tm (squadra), data-age (se nota) */
 const faceData = (p, team, age) => ` data-fid="${esc(String(p.id || ""))}" data-pn="${esc(p.name || "")}" data-tm="${esc(team || p.team || "")}" data-age="${age || ""}"`;
-function autoFace(p){
+function autoFace0(p){
   const id = String(p.id || ""), w = store.get("wp2:" + id);
   if (FOTO[id]) return myFace(id, p.name);
   if (id && NOH.has(id) && w && Date.now() - w.t < 30 * 864e5)
@@ -4938,7 +4958,7 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.9.9", APP_DATE = "30 novembre 2026";
+const APP_VER = "6.9.10", APP_DATE = "30 novembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
@@ -4950,6 +4970,7 @@ const NOVITA = [
     "In Classifica, l'ultima giornata: un riquadro che si apre con un tocco, con i titoli della giornata (capolista, crolli e tonfi delle grandi, passi falsi, sorprese, goleade, conferme): conta il blasone oltre alla classifica e tutti i risultati.",
     "Filtri a pillola (Le mie, Sfide della settimana, Record): dopo un tocco la fila non torna più all'inizio e il filtro scelto resta in vista.",
     "Facce degli allenatori rifatte da capo: ritratti uniformi e centrati per oltre 270 allenatori (Serie A e B, grandi campionati esteri, coppe europee).",
+    "Facce dei giocatori nello stesso stile: ritratti uniformi per circa 6.700 giocatori di Serie A, Serie B e dei campionati esteri; dove manca si usa la foto di prima.",
     "Scheda squadra: media gol fatti e subiti a partita e porte inviolate."]],
   ["6.8", "30 novembre 2026", ["iPad: nella scheda della partita il campo si vede intero in una schermata. In verticale le panchine sono sulla destra; in orizzontale il campo si gira (casa a sinistra, ospiti a destra) e le panchine sono sotto. Sull'iPhone non cambia nulla.",
     "Stellina dei giocatori: diventa piena quando lo segui, e non si blocca più dopo averlo tolto.",
