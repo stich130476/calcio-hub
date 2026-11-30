@@ -4146,7 +4146,7 @@ document.addEventListener("click", e => { if (e.target.closest("[data-sfall]")) 
 function roundHeads(rd, L){
   const T = TOPS.get(L.s), tab = (T && T.tab) || {}, n = (T && T.n) || 20;
   const rk = t => (tab[String(t.id)] || [])[0] || 0;
-  const big = t => BIG_RE.test(t.full || t.name || "");
+  const big = t => BIG_RE.test(t.full || t.name || "") || BIG_RE.test(t.name || "");   // il blasone conta quanto la classifica
   const ord = x => x === 1 ? "1ª" : x + "ª";
   const out = [];
   for (const m of rd){
@@ -4160,6 +4160,8 @@ function roundHeads(rd, L){
       const o = cap === H ? A : H;
       t = [1, W === cap ? `La capolista ${cap.name} non si ferma: ${vs}` : W ? `Cade la capolista ${cap.name}: ${vs}` : `Frenata della capolista ${cap.name}: ${vs}`];
     }
+    else if (W && big(Lo) && !big(W)) t = [2, Math.abs(hs - as) >= 3 ? `Crollo ${Lo.name}: ${vs}` : `Tonfo ${Lo.name} contro ${W.name}: ${vs}`];
+    else if (!W && big(H) !== big(A) && rk(big(H) ? A : H) > n / 2) t = [3, `Passo falso ${(big(H) ? H : A).name}: ${vs}`];
     else if (W && rl && rw && rl <= 6 && rw - rl >= 8) t = [2, big(Lo) ? `Tonfo ${Lo.name} contro ${W.name}: ${vs}` : `Colpo ${W.name}, battuto ${Lo.name}: ${vs}`];
     else if (W && Math.abs(hs - as) >= 3) t = [3, `Goleada ${W.name}: ${vs}`];
     else if (W && rw && rw <= 5 && !big(W)) t = [4, `Continua la corsa di ${W.name}, ora ${ord(rw)}: ${vs}`];
@@ -4169,7 +4171,7 @@ function roundHeads(rd, L){
     else if (W && rw > n - 4 && rl && rl < n - 8) t = [4, `Vittoria preziosa per ${W.name}: ${vs}`];
     if (t) out.push(t);
   }
-  return out.sort((a,b) => a[0] - b[0]).slice(0, 4).map(x => x[1]);
+  return out.sort((a,b) => a[0] - b[0]).slice(0, 5).map(x => x[1]);
 }
 /* ---------- Riepilogo dell'ultima giornata (in Classifica, chiuso: si apre con un tocco) ---------- */
 async function lastRound(L){
@@ -4856,7 +4858,7 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.9.4", APP_DATE = "30 novembre 2026";
+const APP_VER = "6.9.5", APP_DATE = "30 novembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
@@ -4865,7 +4867,7 @@ const NOVITA = [
     "Versione per computer: su schermi larghi con il mouse le partite stanno su due colonne, righe e pulsanti reagiscono al passaggio del mouse, e ci sono i tasti rapidi (frecce per cambiare giorno, R per aggiornare, 1–5 per le sezioni). Su iPhone e iPad non cambia nulla.",
     "Inter U23: sotto la classifica la fonte e la data, sia della classifica sia dei risultati; se la classifica è più vecchia delle ultime partite c'è un avviso.",
     "In Partite, oggi, le sfide della settimana: le 5 più importanti dei prossimi 7 giorni (derby, vertice, zona Champions, salvezza, grandi club). Con \"Vedi tutte\" si apre la pagina completa con i filtri e il motivo di ogni sfida.",
-    "In Classifica, l'ultima giornata: un riquadro che si apre con un tocco, con i titoli della giornata (capolista, tonfi, sorprese, goleade, conferme) e tutti i risultati.",
+    "In Classifica, l'ultima giornata: un riquadro che si apre con un tocco, con i titoli della giornata (capolista, crolli e tonfi delle grandi, passi falsi, sorprese, goleade, conferme): conta il blasone oltre alla classifica e tutti i risultati.",
     "Filtri a pillola (Le mie, Sfide della settimana, Record): dopo un tocco la fila non torna più all'inizio e il filtro scelto resta in vista.",
     "Scheda squadra: media gol fatti e subiti a partita e porte inviolate."]],
   ["6.8", "30 novembre 2026", ["iPad: nella scheda della partita il campo si vede intero in una schermata. In verticale le panchine sono sulla destra; in orizzontale il campo si gira (casa a sinistra, ospiti a destra) e le panchine sono sotto. Sull'iPhone non cambia nulla.",
