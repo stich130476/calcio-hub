@@ -1536,6 +1536,25 @@ html[data-theme="light"] .bigall{background:var(--sheet);border-color:var(--line
 .lr-heads{list-style:none;margin:0;padding:10px 14px 8px;display:flex;flex-direction:column;gap:6px;border-bottom:1px solid var(--line)}
 .lr-heads li{position:relative;padding-left:14px;font-size:13.5px;font-weight:600;line-height:1.35}
 .lr-heads li::before{content:"";position:absolute;left:2px;top:.55em;width:5px;height:5px;border-radius:50%;background:var(--acc,#4fa9ff)}
+
+/* Titoli della giornata (6.9.7) */
+.hls{display:grid;grid-template-columns:1fr;gap:10px;padding:12px 12px 14px;border-bottom:1px solid var(--line)}
+@media (min-width:700px){ .hls{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))} }
+.hl{--hc:#f3c969;position:relative;display:flex;flex-direction:column;gap:5px;padding:11px 13px 11px 16px;border-radius:14px;border:1px solid var(--line);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--hc) 13%,transparent),transparent 70%),var(--sheet);overflow:hidden}
+.hl::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--hc)}
+.hl.k-grandi{--hc:#ff7a7a} .hl.k-gol{--hc:#5fd49a} .hl.k-sorpresa{--hc:#8fc2ff} .hl.k-coda{--hc:#aab4c2}
+.hl-k{font:800 9.5px var(--f-num);letter-spacing:.14em;text-transform:uppercase;color:var(--hc)}
+.hl-t{font:800 16px/1.25 var(--f-num);letter-spacing:-.01em;color:var(--fg)}
+.hl-s{font-size:12px;font-weight:600;color:var(--fg2);margin-top:-2px}
+.hl-m{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;color:var(--fg2);margin-top:2px}
+.hl-m .crest{width:18px;height:18px}
+.hl-m b{font:800 12px var(--f-num);color:var(--fg);padding:2px 7px;border-radius:7px;background:color-mix(in srgb,var(--fg) 9%,transparent)}
+.hl-m b.gap{margin-right:8px}
+.hl-m[data-ev]{cursor:pointer}
+html[data-theme="light"] .hl{--hc:#a87400} html[data-theme="light"] .hl.k-grandi{--hc:#c43b3b} html[data-theme="light"] .hl.k-gol{--hc:#1f8a57}
+html[data-theme="light"] .hl.k-sorpresa{--hc:#2f6fc0} html[data-theme="light"] .hl.k-coda{--hc:#66707e}
+.lr-1{font-family:var(--f-num);font-weight:700}
 </style>
 </head>
 <body>
@@ -4157,36 +4176,43 @@ function roundHeads(rd, L){
     const H = m.home, A = m.away, vs = `${H.name}–${A.name} ${hs}-${as}`, diff = Math.abs(hs - as), tot = hs + as;
     const W = hs > as ? H : as > hs ? A : null, Lo = W ? (W === H ? A : H) : null, rw = W && rk(W), rl = Lo && rk(Lo);
     const cap = String(H.id) === leadId ? H : String(A.id) === leadId ? A : null;
-    let t = null;
+    let t = null, capSub = "";
     if (cap){
-      const second = byRank(2), gap = second && leadPts != null ? leadPts - tab[second][1] : null, g = gap ? ` (+${gap} sulla seconda)` : "";
-      t = [1, W === cap ? pick(m, [`${cap.name} non si ferma${g}`, `Capolista ${cap.name}, altro passo avanti${g}`, `${cap.name} tiene il comando${g}`])
+      const second = byRank(2), gap = second && leadPts != null ? leadPts - tab[second][1] : null, g = ""; capSub = gap ? `+${gap} sulla seconda` : gap === 0 ? "a pari punti con la seconda" : "";
+      t = ["vetta", 1, W === cap ? pick(m, [`${cap.name} non si ferma${g}`, `Capolista ${cap.name}, altro passo avanti${g}`, `${cap.name} tiene il comando${g}`])
         : W ? pick(m, [`Cade la capolista ${cap.name}`, `Scivolone in vetta, ${cap.name} ko`, `${cap.name}, primo posto meno tranquillo`])
         : pick(m, [`Frenata della capolista ${cap.name}`, `${cap.name}, mezzo passo in vetta`])];
     }
-    else if (W && big(Lo) && !big(W)) t = [2, diff >= 3 ? pick(m, [`Crollo ${Lo.name}`, `Notte da dimenticare per ${Lo.name}`, `Figuraccia ${Lo.name}`, `${Lo.name} travolta`]) : pick(m, [`Tonfo ${Lo.name} contro ${W.name}`, `${W.name} fa lo sgambetto a ${Lo.name}`, `Che colpo di ${W.name}, ${Lo.name} ko`])];
-    else if (!W && big(H) !== big(A) && rk(big(H) ? A : H) > n / 2) t = [3, pick(m, [`Passo falso ${(big(H) ? H : A).name}`, `${(big(H) ? H : A).name} inciampa`, `Mezzo passo falso per ${(big(H) ? H : A).name}`])];
-    else if (W && rl && rw && rl <= 6 && rw - rl >= 8) t = [2, pick(m, [`Colpo ${W.name}, battuto ${Lo.name}`, `Impresa ${W.name} contro ${Lo.name}`])];
-    else if (!W && tot >= 6) t = [3, pick(m, [`Pari pirotecnico`, `Spettacolo e nessun vincitore`])];
-    else if (W && (W === H ? hs : as) >= 5) t = [3, pick(m, [`Manita ${W.name}`, `${W.name} da cinque stelle`])];
-    else if (W && diff >= 3) t = [3, (W === H ? hs : as) === 4 ? pick(m, [`Poker ${W.name}`, `${W.name} cala il poker`]) : pick(m, [`Goleada ${W.name}`, `${W.name} senza pietà`, `Show ${W.name}`])];
-    else if (W && rw && rw <= 5 && !big(W)) t = [4, pick(m, [`Continua la corsa di ${W.name}, ora ${rw}ª`, `${W.name} non è più una sorpresa, è ${rw}ª`, `Il sogno di ${W.name} continua (${rw}ª)`])];
-    else if (W && rl && rl <= 4) t = [3, pick(m, [`Stop per ${Lo.name}`, `Frenata ${Lo.name}`])];
-    else if (W && rl === n) t = [5, pick(m, [`Notte fonda per ${Lo.name}, sempre ultima`, `${Lo.name} resta in fondo`])];
-    else if (W && rw > n - 4 && rl && rl < n - 8) t = [4, pick(m, [`Vittoria preziosa per ${W.name}`, `Ossigeno per ${W.name}`])];
-    else if (!W && big(H) && big(A)) t = [5, pick(m, [`Pari tra grandi`, `Le grandi si annullano`])];
-    if (t) out.push([t[0], `${t[1]}: ${vs}`]);
+    else if (W && big(Lo) && !big(W)) t = ["grandi", 2, diff >= 3 ? pick(m, [`Crollo ${Lo.name}`, `Notte da dimenticare per ${Lo.name}`, `Figuraccia ${Lo.name}`, `${Lo.name} travolta`]) : pick(m, [`Tonfo ${Lo.name} contro ${W.name}`, `${W.name} fa lo sgambetto a ${Lo.name}`, `Che colpo di ${W.name}, ${Lo.name} ko`])];
+    else if (!W && big(H) !== big(A) && rk(big(H) ? A : H) > n / 2) t = ["grandi", 3, pick(m, [`Passo falso ${(big(H) ? H : A).name}`, `${(big(H) ? H : A).name} inciampa`, `Mezzo passo falso per ${(big(H) ? H : A).name}`])];
+    else if (W && rl && rw && rl <= 6 && rw - rl >= 8) t = ["sorpresa", 2, pick(m, [`Colpo ${W.name}, battuto ${Lo.name}`, `Impresa ${W.name} contro ${Lo.name}`])];
+    else if (!W && tot >= 6) t = ["gol", 3, pick(m, [`Pari pirotecnico`, `Spettacolo e nessun vincitore`])];
+    else if (W && (W === H ? hs : as) >= 5) t = ["gol", 3, pick(m, [`Manita ${W.name}`, `${W.name} da cinque stelle`])];
+    else if (W && diff >= 3) t = ["gol", 3, (W === H ? hs : as) === 4 ? pick(m, [`Poker ${W.name}`, `${W.name} cala il poker`]) : pick(m, [`Goleada ${W.name}`, `${W.name} senza pietà`, `Show ${W.name}`])];
+    else if (W && rw && rw <= 5 && !big(W)) t = ["sorpresa", 4, pick(m, [`Continua la corsa di ${W.name}, ora ${rw}ª`, `${W.name} non è più una sorpresa, è ${rw}ª`, `Il sogno di ${W.name} continua (${rw}ª)`])];
+    else if (W && rl && rl <= 4) t = ["grandi", 3, pick(m, [`Stop per ${Lo.name}`, `Frenata ${Lo.name}`])];
+    else if (W && rl === n) t = ["coda", 5, pick(m, [`Notte fonda per ${Lo.name}, sempre ultima`, `${Lo.name} resta in fondo`])];
+    else if (W && rw > n - 4 && rl && rl < n - 8) t = ["coda", 4, pick(m, [`Vittoria preziosa per ${W.name}`, `Ossigeno per ${W.name}`])];
+    else if (!W && big(H) && big(A)) t = ["grandi", 5, pick(m, [`Pari tra grandi`, `Le grandi si annullano`])];
+    if (t) out.push({ k:t[0], p:t[1], t:t[2], m, sub:cap && t[0] === "vetta" ? capSub : "" });
     // chi insegue la capolista ed ha vinto (entro 6 punti)
-    if (W && W !== cap && rw >= 2 && rw <= 4 && leadPts != null && leadPts - pt(W) <= 6 && !(t && t[0] <= 2)) chasers.push([rw, W.name, leadPts - pt(W)]);
+    if (W && W !== cap && rw >= 2 && rw <= 4 && leadPts != null && leadPts - pt(W) <= 6 && !(t && t[1] <= 2)) chasers.push([rw, W.name, leadPts - pt(W), W]);
   }
-  out.sort((a,b) => a[0] - b[0]);
-  const res = out.slice(0, 4).map(x => x[1]);
+  out.sort((a,b) => a.p - b.p);
+  const res = out.slice(0, 4);
   if (chasers.length){
     chasers.sort((a,b) => a[0] - b[0]);
-    const who = chasers.map(c => `${c[1]} (−${c[2]})`), list = who.length > 1 ? who.slice(0, -1).join(", ") + " e " + who[who.length - 1] : who[0];
-    res.splice(1, 0, chasers.length > 1 ? `${list} restano all'inseguimento della capolista` : `${list} resta in scia alla capolista`);
+    const who = chasers.map(c => c[1]), list = who.length > 1 ? who.slice(0, -1).join(", ") + " e " + who[who.length - 1] : who[0];
+    res.splice(1, 0, { k:"scia", t:chasers.length > 1 ? `${list} restano all'inseguimento` : `${list} resta in scia alla capolista`, teams:chasers.map(c => [c[3], c[2]]) });
   }
   return res.slice(0, 5);
+}
+const HL_K = { vetta:["Vetta", "#f3c969"], scia:["Inseguimento", "#f3c969"], grandi:["Le grandi", "#ff7a7a"], gol:["Gol", "#5fd49a"], sorpresa:["Sorpresa", "#8fc2ff"], coda:["Bassa classifica", "#aab4c2"] };
+function hlCard(h){
+  const [lab] = HL_K[h.k] || ["", ""];
+  const foot = h.m ? `<span class="hl-m" data-ev="${esc(h.m.id)}" data-sl="${esc(h.m.slug)}">${crest(h.m.home.logo, h.m.home.name)}<span>${esc(h.m.home.name)}</span><b>${esc(h.m.home.score)}–${esc(h.m.away.score)}</b><span>${esc(h.m.away.name)}</span>${crest(h.m.away.logo, h.m.away.name)}</span>`
+    : h.teams ? `<span class="hl-m">${h.teams.map(([t, g]) => `${crest(t.logo, t.name)}<span>${esc(t.name)}</span><b class="gap">−${g}</b>`).join("")}</span>` : "";
+  return `<div class="hl k-${h.k}"><span class="hl-k">${esc(lab)}</span><b class="hl-t">${esc(h.t)}</b>${h.sub ? `<span class="hl-s">${esc(h.sub)}</span>` : ""}${foot}</div>`;
 }
 /* ---------- Riepilogo dell'ultima giornata (in Classifica, chiuso: si apre con un tocco) ---------- */
 async function lastRound(L){
@@ -4200,8 +4226,8 @@ async function lastRound(L){
   await loadTops([L]).catch(() => {});
   const heads = roundHeads(rd, L);
   const d0 = rd[0].date, d1 = rd[rd.length - 1].date, per = dayKey(d0) === dayKey(d1) ? fmt(d0, { day:"numeric", month:"long" }) : `${fmt(d0, { day:"numeric" })}–${fmt(d1, { day:"numeric", month:"long" })}`;
-  return `<details class="lrd sheet"><summary><span class="lr-h"><b>Ultima giornata</b><small>${esc(per)} · ${rd.length} partite · ${goals} gol</small>${heads.length ? `<em class="lr-1">${esc(heads[0])}</em>` : ""}</span><span class="chev">›</span></summary>
-    ${heads.length > 1 ? `<ul class="lr-heads">${heads.map(h => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}<div class="rows">${rd.map(m => matchRow(m, L)).join("")}</div></details>`;
+  return `<details class="lrd sheet"><summary><span class="lr-h"><b>Ultima giornata</b><small>${esc(per)} · ${rd.length} partite · ${goals} gol</small>${heads.length ? `<em class="lr-1">${esc(heads[0].t)}</em>` : ""}</span><span class="chev">›</span></summary>
+    ${heads.length ? `<div class="hls">${heads.map(hlCard).join("")}</div>` : ""}<div class="rows">${rd.map(m => matchRow(m, L)).join("")}</div></details>`;
 }
 /* ---------- Formazioni a schermo intero: le due squadre in una sola schermata, pronte per l'istantanea ---------- */
 let LU_SNAP = null;
@@ -4873,7 +4899,7 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.9.6", APP_DATE = "30 novembre 2026";
+const APP_VER = "6.9.7", APP_DATE = "30 novembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
