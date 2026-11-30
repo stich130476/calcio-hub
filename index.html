@@ -1574,6 +1574,10 @@ html[data-theme="light"] .hl.k-sorpresa{--hc:#2f6fc0} html[data-theme="light"] .
   .hls:has(+ .hldots){border-bottom:0}
 }
 @media (min-width:700px){ .hldots{display:none} }
+
+/* Facce FotMob sul campo: tutto il viso dentro il cerchio, con un po' di sfondo sopra la testa */
+.pitch .pl .hw:has(.hs.fm){background:radial-gradient(circle at 50% 30%,#ffffff,#dde3ec)}
+.pitch .pl .hw .hs.fm{transform:scale(.74);transform-origin:50% 100%;object-fit:contain;object-position:50% 100%}
 </style>
 </head>
 <body>
@@ -4958,7 +4962,7 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.9.10", APP_DATE = "30 novembre 2026";
+const APP_VER = "6.9.11", APP_DATE = "30 novembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
