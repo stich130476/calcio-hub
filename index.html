@@ -1105,7 +1105,7 @@ html[data-theme="light"] .pgrp.nat .pgm{background:#e2f6fa}
 body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.055;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 800' preserveAspectRatio='xMidYMid slice'%3E%3Cg fill='none' stroke='%23fff' stroke-width='2'%3E%3Crect x='20' y='20' width='360' height='760'/%3E%3Cline x1='20' y1='400' x2='380' y2='400'/%3E%3Ccircle cx='200' cy='400' r='62'/%3E%3Crect x='96' y='20' width='208' height='120'/%3E%3Crect x='148' y='20' width='104' height='42'/%3E%3Cpath d='M152 140a60 60 0 0 0 96 0'/%3E%3Crect x='96' y='660' width='208' height='120'/%3E%3Crect x='148' y='738' width='104' height='42'/%3E%3Cpath d='M152 660a60 60 0 0 1 96 0'/%3E%3C/g%3E%3Ccircle cx='200' cy='400' r='3' fill='%23fff'/%3E%3C/svg%3E") center/cover no-repeat}
 html[data-theme="light"] body::after{opacity:.04;filter:invert(1) sepia(1) saturate(4) hue-rotate(190deg) brightness(.45)}
-.app{position:relative;z-index:1}
+.app{z-index:1}            /* resta position:fixed: serve allo scorrimento di colonna e partite */
 /* Intestazioni delle competizioni: erba tagliata a strisce e linea di fondo campo */
 .band{position:relative}
 .band::before{content:"";position:absolute;inset:0;pointer-events:none;
@@ -4416,10 +4416,11 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.3", APP_DATE = "30 novembre 2026";
+const APP_VER = "6.4", APP_DATE = "30 novembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
+  ["6.4", "30 novembre 2026", ["Corretto: sull'iPad la colonna delle competizioni e l'elenco delle partite non scorrevano più (errore introdotto con il tema Stadio della 6.0)."]],
   ["6.3", "30 novembre 2026", ["Archivio, seconda parte: giocatori da seguire. Nella scheda di un giocatore tocca la stellina; lo ritrovi nelle Mie, sotto \"Giocatori\", con le ultime partite (senza notifiche).",
     "Testa a testa: dalla scheda squadra confronti due squadre dello stesso campionato (classifica, punti, gol, media punti, trofei e precedenti).",
     "Ricerca più ampia: oltre a squadre e giocatori trova anche stadi e allenatori, ognuno con la sua scheda (foto, capienza, città, mappa, squadre che ci giocano; età, nazionalità, squadre allenate).",
