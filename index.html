@@ -1555,6 +1555,24 @@ html[data-theme="light"] .bigall{background:var(--sheet);border-color:var(--line
 html[data-theme="light"] .hl{--hc:#a87400} html[data-theme="light"] .hl.k-grandi{--hc:#c43b3b} html[data-theme="light"] .hl.k-gol{--hc:#1f8a57}
 html[data-theme="light"] .hl.k-sorpresa{--hc:#2f6fc0} html[data-theme="light"] .hl.k-coda{--hc:#66707e}
 .lr-1{font-family:var(--f-num);font-weight:700}
+
+/* iPhone: i titoli scorrono di lato come le sfide, schede più compatte */
+@media (max-width:699px){
+  .hls{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;gap:10px;padding:12px 14px 6px}
+  .hls::-webkit-scrollbar{display:none}
+  .hl{flex:none;width:80%;scroll-snap-align:start;min-height:112px;padding:10px 12px 10px 15px;gap:4px}
+  .hl:only-child{width:100%}
+  .hl-t{font-size:15px}
+  .hl-m{flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
+  .hl-m span{overflow:hidden;text-overflow:ellipsis}
+  .hl-m:not([data-ev]){flex-wrap:wrap;white-space:normal}
+  .hldots{display:flex;justify-content:center;gap:5px;padding:4px 0 10px;border-bottom:1px solid var(--line)}
+  .hldots i{width:5px;height:5px;border-radius:50%;background:var(--line);transition:background .2s,width .2s}
+  .hldots i.on{width:14px;border-radius:3px;background:var(--fg2)}
+  .hls + .hldots{margin-top:-1px}
+  .hls:has(+ .hldots){border-bottom:0}
+}
+@media (min-width:700px){ .hldots{display:none} }
 </style>
 </head>
 <body>
@@ -4214,6 +4232,12 @@ function hlCard(h){
     : h.teams ? `<span class="hl-m">${h.teams.map(([t, g]) => `${crest(t.logo, t.name)}<span>${esc(t.name)}</span><b class="gap">−${g}</b>`).join("")}</span>` : "";
   return `<div class="hl k-${h.k}"><span class="hl-k">${esc(lab)}</span><b class="hl-t">${esc(h.t)}</b>${h.sub ? `<span class="hl-s">${esc(h.sub)}</span>` : ""}${foot}</div>`;
 }
+document.addEventListener("scroll", e => {
+  const h = e.target; if (!h.classList || !h.classList.contains("hls")) return;
+  const d = h.nextElementSibling; if (!d || !d.classList.contains("hldots")) return;
+  const w = h.firstElementChild ? h.firstElementChild.offsetWidth + 10 : 1, i = Math.min(d.children.length - 1, Math.round(h.scrollLeft / w));
+  [...d.children].forEach((x, k) => x.classList.toggle("on", k === i));
+}, true);
 /* ---------- Riepilogo dell'ultima giornata (in Classifica, chiuso: si apre con un tocco) ---------- */
 async function lastRound(L){
   const now = Date.now(), keys = [0,1,2,3,4,5,6,7].map(i => dayKey(new Date(now - i * 864e5)));
@@ -4227,7 +4251,7 @@ async function lastRound(L){
   const heads = roundHeads(rd, L);
   const d0 = rd[0].date, d1 = rd[rd.length - 1].date, per = dayKey(d0) === dayKey(d1) ? fmt(d0, { day:"numeric", month:"long" }) : `${fmt(d0, { day:"numeric" })}–${fmt(d1, { day:"numeric", month:"long" })}`;
   return `<details class="lrd sheet"><summary><span class="lr-h"><b>Ultima giornata</b><small>${esc(per)} · ${rd.length} partite · ${goals} gol</small>${heads.length ? `<em class="lr-1">${esc(heads[0].t)}</em>` : ""}</span><span class="chev">›</span></summary>
-    ${heads.length ? `<div class="hls">${heads.map(hlCard).join("")}</div>` : ""}<div class="rows">${rd.map(m => matchRow(m, L)).join("")}</div></details>`;
+    ${heads.length ? `<div class="hls">${heads.map(hlCard).join("")}</div>${heads.length > 1 ? `<div class="hldots">${heads.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}` : ""}<div class="rows">${rd.map(m => matchRow(m, L)).join("")}</div></details>`;
 }
 /* ---------- Formazioni a schermo intero: le due squadre in una sola schermata, pronte per l'istantanea ---------- */
 let LU_SNAP = null;
@@ -4899,7 +4923,7 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.9.7", APP_DATE = "30 novembre 2026";
+const APP_VER = "6.9.8", APP_DATE = "30 novembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
