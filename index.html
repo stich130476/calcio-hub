@@ -1297,6 +1297,26 @@ html[data-theme="light"] .cr.now .cy{color:#0a8a3c}
 
 .icsrow{display:flex;justify-content:center;margin:12px 0 2px}
 .icsrow .src svg{width:16px;height:16px;opacity:.85}
+
+/* Allenatore con la faccia */
+.cface{width:34px;height:34px;flex:none;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#f7f7f7;color:#14233f;font:800 12px var(--f-num);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.cface img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.ti.tcoach{align-items:center;gap:10px}
+.ti.tcoach .tc-t{display:flex;flex-direction:column}
+.pcoach{margin-left:auto;display:flex;align-items:center;gap:8px;min-width:0}
+.pcoach .cface{width:30px;height:30px}
+.pcoach > span:last-child{display:flex;flex-direction:column;line-height:1.1;min-width:0}
+.pcoach small{font:700 9.5px var(--f-num);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.pcoach b{font:700 13.5px var(--f-num)!important;color:var(--fg)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+
+.uffban{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;margin:4px 0 12px;padding:12px 14px;border-radius:16px;
+  border:1px solid rgba(46,230,107,.5);background:linear-gradient(180deg,rgba(46,230,107,.14),rgba(46,230,107,.04));color:var(--fg)}
+.uffban .lf-u{margin:0}
+.uffban .ub-m{display:flex;align-items:center;gap:8px}
+.uffban .ub-m b{font:800 17px var(--f-num)}
+.uffban .crest{width:26px;height:26px}
+.uffban small{font-size:12px;color:var(--fg2)}
+html[data-theme="light"] .uffban{background:linear-gradient(180deg,rgba(15,168,74,.10),#fff);border-color:rgba(15,168,74,.4)}
 </style>
 </head>
 <body>
@@ -2116,6 +2136,7 @@ async function viewMie(){
   html += `<button class="press calbtn" data-team="${esc(f.key)}"><span class="ico">${ICONS.oggi}</span><span><b>Calendario, rosa e competizioni</b><small>Tutta la stagione di ${esc(f.name)}</small></span><span class="chev">›</span></button>`;
   $("#favbody").innerHTML = html;
   if (nx) oppBox(nx, f).then(h => { const b = $("#oppbox"); if (b && S.tab === "mie" && S.fav === f.key) b.innerHTML = h; });
+  if (nx && nx.date - Date.now() < 2 * 3600e3) uffBanner(nx, $("#favbody"), () => S.tab === "mie" && S.fav === f.key);
   clearTimeout(refreshTimer);
   if (r.next.some(m => m.state === "in")) refreshTimer = setTimeout(() => {
     if (S.tab !== "mie" || openEv) return;
@@ -2766,6 +2787,7 @@ async function openMatch(slug, id, again){
     const head = (rr, t) => `<div class="fm">${crest(t.logo, t.name)}${esc(rr.formation || "")}</div>`;
     m._ke = d.keyEvents || [];
     const pitch = pitchHtml(rH, rA, m);
+    setTimeout(() => fillCoaches(m), 0);
     LU_SNAP = { m, L };
     const mode = pitch && store.get("luMode") !== "list" ? "pitch" : "list";
     html += `<div class="blk"><h3>${m.state === "pre" ? `Formazioni ufficiali <span class="lu-uff"><i></i>Ufficiali</span>` : "Formazioni"}</h3><div class="sheet">
@@ -2858,7 +2880,7 @@ function teamInfoBox(f){
    Nome dello stadio: ESPN (sede delle partite in casa). Capienza e fondazione: Wikidata, con controlli:
    la voce deve essere una squadra di calcio della nazione giusta, e la capienza si mostra solo se lo stadio
    di Wikidata è lo stesso indicato da ESPN. Se qualcosa non torna, quel dato non compare. */
-const TINFO = new Map(Object.entries(store.get("tinfo8") || {}));
+const TINFO = new Map(Object.entries(store.get("tinfo9") || {}));
 const LEAGUE_COUNTRY = { ita:["Q38"], eng:["Q145","Q21"], sco:["Q145","Q22"], esp:["Q29"], ger:["Q183"], fra:["Q142"], ned:["Q55"], por:["Q45"], bel:["Q31"], nor:["Q20"], tur:["Q43"], aut:["Q40"], sui:["Q39"] };
 function teamInfoHtml(v){
   if (!v) return "";
@@ -2871,10 +2893,22 @@ function teamInfoHtml(v){
   if (v.founded) yrs.push(`<span class="ty"><small>Società fondata</small><b>${v.founded}</b></span>`);
   if (v.stadium && v.opened) yrs.push(`<span class="ty"><small>Stadio inaugurato</small><b>${v.opened}</b></span>`);
   if (yrs.length) parts.push(`<span class="ti tyrs">${yrs.join("")}</span>`);
-  if (v.coach) parts.push(v.coachWiki ? `<a class="ti tcoach lnk" href="${esc(v.coachWiki)}" target="_blank" rel="noopener"><small>Allenatore</small><b>${esc(v.coach)}</b><i class="ext">›</i></a>` : `<span class="ti tcoach"><small>Allenatore</small><b>${esc(v.coach)}</b></span>`);
+  if (v.coach){ const inner = `${coachFace(v)}<span class="tc-t"><small>Allenatore</small><b>${esc(v.coach)}</b></span>${v.coachWiki ? `<i class="ext">›</i>` : ""}`;
+    parts.push(v.coachWiki ? `<a class="ti tcoach lnk" href="${esc(v.coachWiki)}" target="_blank" rel="noopener">${inner}</a>` : `<span class="ti tcoach">${inner}</span>`); }
   return parts.join("");
 }
 /* ---------- ARCHIVIO (6.2) ---------- */
+const coachFace = v => v.coachImg ? `<span class="cface"><img src="${esc(v.coachImg)}" alt="" loading="lazy" onerror="this.parentNode.innerHTML='${esc(initials(v.coach))}'"></span>` : `<span class="cface">${esc(initials(v.coach || ""))}</span>`;
+/* allenatore nelle righe squadra del campo (sopra e sotto) */
+function fillCoaches(m, root){
+  [m.home, m.away].forEach(t => {
+    if (!t || !t.id) return;
+    teamInfo({ id:t.id, name:t.name, full:t.full || t.name, home:m.slug }).then(v => {
+      if (!v || !v.coach) return;
+      (root || document).querySelectorAll(`.pcoach[data-ct="${CSS.escape(String(t.id))}"]`).forEach(el => { el.innerHTML = `${coachFace(v)}<span><small>Allenatore</small><b>${esc(v.coach)}</b></span>`; el.hidden = false; });
+    }).catch(() => {});
+  });
+}
 /* Palmarès della squadra: dagli albi d'oro già nell'app (dati verificati) */
 function teamPalmares(f){
   const keys = [f.full, f.name].filter(Boolean).map(x => plainW(x).trim());
@@ -2955,9 +2989,10 @@ async function teamInfo(f){
       if (w0) out.cwiki = `https://${w0[0]}.wikipedia.org/wiki/${encodeURIComponent(w0[1].replace(/ /g, "_"))}`;
       const coachC = ((e.claims || {}).P286 || []).filter(c => c.rank !== "deprecated" && !(c.qualifiers || {}).P582 && c.mainsnak.datavalue);
       const cid = coachC.length ? coachC[coachC.length - 1].mainsnak.datavalue.value.id : null;
-      if (cid){ try { const ce = ((await wd(`action=wbgetentities&ids=${cid}&props=labels|sitelinks&languages=it|en&sitefilter=itwiki|enwiki`)).entities || {})[cid];
+      if (cid){ try { const ce = ((await wd(`action=wbgetentities&ids=${cid}&props=labels|sitelinks|claims&languages=it|en&sitefilter=itwiki|enwiki`)).entities || {})[cid];
         if (ce){ out.coach = ((ce.labels || {}).it || (ce.labels || {}).en || {}).value || null; const cs = ce.sitelinks || {};
-          const cw = cs.itwiki ? ["it", cs.itwiki.title] : cs.enwiki ? ["en", cs.enwiki.title] : null; if (cw) out.coachWiki = `https://${cw[0]}.wikipedia.org/wiki/${encodeURIComponent(cw[1].replace(/ /g, "_"))}`; } } catch {} }
+          const cw = cs.itwiki ? ["it", cs.itwiki.title] : cs.enwiki ? ["en", cs.enwiki.title] : null; if (cw) out.coachWiki = `https://${cw[0]}.wikipedia.org/wiki/${encodeURIComponent(cw[1].replace(/ /g, "_"))}`;
+          const im = bestClaim(ce, "P18"); if (im && im.mainsnak.datavalue) out.coachImg = `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(im.mainsnak.datavalue.value)}?width=160`; } } catch {} }
       /* tutti gli stadi della squadra (anche quelli storici): si sceglie quello che corrisponde al nome dato da ESPN */
       const vc = ((e.claims || {}).P115 || []).filter(c => c.rank !== "deprecated" && c.mainsnak && c.mainsnak.datavalue)
         .sort((x, y) => (y.rank === "preferred") - (x.rank === "preferred") || !!(x.qualifiers || {}).P582 - !!(y.qualifiers || {}).P582);
@@ -2983,7 +3018,7 @@ async function teamInfo(f){
   } catch {}
   const fx = FOUNDED_FIX[plainW(f.full || f.name)] || FOUNDED_FIX[plainW(f.name)];
   if (fx) out.founded = fx;
-  TINFO.set(k, out); store.set("tinfo8", Object.fromEntries(TINFO));
+  TINFO.set(k, out); store.set("tinfo9", Object.fromEntries(TINFO));
   return out;
 }
 const seasonMemo = new Map();
@@ -3592,7 +3627,7 @@ function pitchHtml(rH, rA, m){
     const y = bottom ? 92 - k * (38 / (L.length - 1)) : 5 + k * (38 / (L.length - 1));
     return ln.map((p, j) => { let x = (j + 0.5) * 100 / ln.length; if (!bottom) x = 100 - x; x = 5 + x * 0.9; return one(p, x, y, c, t); }).join("");
   }).join("");
-  const trow = (t, rr, c) => `<div class="ptm ${c}">${crest(t.logo, t.name)}<b>${esc(t.name)}</b>${rr.formation ? `<span>• ${esc(rr.formation)}</span>` : ""}</div>`;
+  const trow = (t, rr, c) => `<div class="ptm ${c}">${crest(t.logo, t.name)}<b>${esc(t.name)}</b>${rr.formation ? `<span>• ${esc(rr.formation)}</span>` : ""}<span class="pcoach" data-ct="${esc(String(t.id || ""))}" hidden></span></div>`;
   return `<div class="pwrap">${trow(m.home, rH, "top")}<div class="pitch${Math.max(LH.length, LA.length) > 5 ? " dense" : ""}">
     <div class="ln half"></div><div class="ln cc"></div><div class="ln box t"></div><div class="ln box b"></div><div class="ln sbox t"></div><div class="ln sbox b"></div><div class="ln arc t"></div><div class="ln arc b"></div><span class="pdot c"></span><span class="pdot t"></span><span class="pdot b"></span><div class="ln cor a"></div><div class="ln cor b2"></div><div class="ln cor c2"></div><div class="ln cor d"></div>
     ${half(LH, false, col(m.home), m.home)}${half(LA, true, col(m.away), m.away)}</div>${trow(m.away, rA, "bot")}</div>`;
@@ -3617,6 +3652,19 @@ document.addEventListener("click", e => {
   a.download = `${m.home.name}-${m.away.name}.ics`.replace(/\s+/g, "_");
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
 });
+
+/* "Formazioni ufficiali" anche nelle Mie: un riquadro in cima appena escono (partita entro 2 ore) */
+async function uffBanner(m, box, still){
+  try {
+    const { data } = await getJSON(`${API}/site/v2/sports/soccer/${m.slug}/summary?event=${m.id}`, 60);
+    const ok = (data.rosters || []).filter(r => (r.roster || []).some(x => x.starter)).length === 2;
+    if (!ok || !box || (still && !still())) return;
+    const L = BY[m.slug] || { n:"" };
+    box.insertAdjacentHTML("afterbegin", `<button class="press uffban" data-uffsl="${esc(m.slug)}" data-uffev="${esc(m.id)}"><span class="lf-u"><i></i>Formazioni ufficiali</span>
+      <span class="ub-m">${crest(m.home.logo, m.home.name)}<b>${esc(m.home.name)} – ${esc(m.away.name)}</b>${crest(m.away.logo, m.away.name)}</span><small>${esc(L.n)} · ore ${esc(timeOf(m.date))} · tocca per vederle</small></button>`);
+  } catch {}
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-uffev]"); if (b) openMatch(b.dataset.uffsl, b.dataset.uffev); });
 /* ---------- Formazioni a schermo intero: le due squadre in una sola schermata, pronte per l'istantanea ---------- */
 let LU_SNAP = null;
 const LUFS_IC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>`;
@@ -4198,6 +4246,8 @@ const NOVITA = [
   ["6.2", "30 novembre 2026", ["Archivio, prima parte: nella scheda squadra il palmarès (dagli albi d'oro dell'app), l'allenatore e i link a sito ufficiale, Wikipedia, Transfermarkt ed ESPN.",
     "Nella scheda giocatore la carriera squadra per squadra, con anni, presenze e gol dove indicati (fonte Wikidata), e i link a Wikipedia, Transfermarkt ed ESPN.",
     "Nella scheda di una partita da giocare: \"Aggiungi al calendario\", con promemoria 30 minuti prima.",
+    "Formazioni ufficiali anche nelle Mie: appena escono, in cima alla squadra compare un riquadro verde che apre la partita.",
+    "Allenatore con la faccia: nella scheda squadra e, nelle formazioni, accanto al nome di ogni squadra (anche a schermo intero).",
     "Formazioni a schermo intero: nell'intestazione anche lo stadio e la città.", "Sistemata la foto di Alessandro Romano (Cagliari): niente più sfondo blu."]],
   ["6.1", "30 novembre 2026", ["Le foto dei giocatori inviate da Stefano sono state uniformate: stesso sfondo grigio chiarissimo, stessa inquadratura e stessa grandezza del viso.",
     "Sul campo delle formazioni non compaiono più foto prese da Wikipedia: se manca la foto, c'è la maglia del club con il numero.",
