@@ -1219,7 +1219,7 @@ html[data-theme="light"] .wl-b .wl-go{background:linear-gradient(180deg,#2f6bff,
 .pwrap .pitch .ln{border-color:rgba(255,255,255,.95);border-width:2px}
 .pwrap .pitch .half{border-width:2px 0 0}
 .pwrap .pitch .pdot{background:#fff}
-.pwrap .pitch .pl .hw{border:0;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.pwrap .pitch .pl .hw{border:0;background:#f7f7f7;box-shadow:0 1px 3px rgba(0,0,0,.18)}
 .pwrap .pitch .pl::before{display:none}
 .pwrap .pitch .pl{width:78px;margin-left:-39px}
 .pwrap .pitch .pl b{font:600 12.5px/1.2 var(--f-num);color:#14233f;text-shadow:none;max-width:78px;margin-top:2px}
@@ -1245,13 +1245,21 @@ html:not([data-theme="light"]) .pwrap .pitch .pl b,html:not([data-theme="light"]
 .lf-p .ptm{padding:5px 8px}
 
 /* Senza foto: al posto delle iniziali una maglia nei colori del club con il numero */
-.pwrap .pitch .pl .hw .hs.ph{font-size:0;background:#fff;position:relative}
+.pwrap .pitch .pl .hw .hs.ph{font-size:0;background:#f7f7f7;position:relative}
 .pwrap .pitch .pl .hw .hs.ph::before{content:"";position:absolute;inset:14% 12% 10%;background:var(--k1);
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 30'%3E%3Cpath d='M11 1l-8 4-3 8 5 2 1-3v18h20V12l1 3 5-2-3-8-8-4c-1 2.6-3 4-5 4s-4-1.4-5-4z'/%3E%3C/svg%3E") center/contain no-repeat;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 30'%3E%3Cpath d='M11 1l-8 4-3 8 5 2 1-3v18h20V12l1 3 5-2-3-8-8-4c-1 2.6-3 4-5 4s-4-1.4-5-4z'/%3E%3C/svg%3E") center/contain no-repeat;
   filter:drop-shadow(0 0 .6px rgba(0,0,0,.55))}
 .pwrap .pitch .pl:has(.hs.ph)::after{content:attr(data-jn);position:absolute;left:0;right:0;top:calc(var(--hsz) * .5 - 6px);text-align:center;
   font:800 12px/1 var(--f-num);color:var(--k2);z-index:2;pointer-events:none}
+
+/* Etichetta "Formazioni ufficiali" */
+.lu-uff{display:inline-flex;align-items:center;gap:5px;margin-left:8px;padding:2px 8px;border-radius:999px;vertical-align:2px;
+  font:700 10px var(--f-num);letter-spacing:.1em;text-transform:uppercase;color:#d9ffe7;background:rgba(46,230,107,.16);border:1px solid rgba(46,230,107,.55)}
+.lu-uff i,.lf-u i{width:6px;height:6px;border-radius:50%;background:#2ee66b;box-shadow:0 0 6px #2ee66b}
+html[data-theme="light"] .lu-uff{color:#0a7a36;background:rgba(15,168,74,.10);border-color:rgba(15,168,74,.45)}
+.lf-u{display:inline-flex;align-items:center;gap:6px;margin-bottom:4px;font:800 12px var(--f-num);letter-spacing:.14em;text-transform:uppercase;color:#2ee66b}
+html[data-theme="light"] .lf-u{color:#0a8a3c}
 </style>
 </head>
 <body>
@@ -2720,7 +2728,7 @@ async function openMatch(slug, id, again){
     const pitch = pitchHtml(rH, rA, m);
     LU_SNAP = { m, L };
     const mode = pitch && store.get("luMode") !== "list" ? "pitch" : "list";
-    html += `<div class="blk"><h3>Formazioni</h3><div class="sheet">
+    html += `<div class="blk"><h3>${m.state === "pre" ? `Formazioni ufficiali <span class="lu-uff"><i></i>Ufficiali</span>` : "Formazioni"}</h3><div class="sheet">
       ${pitch ? `<div class="luseg"><div class="seg" data-lumode><button class="press" data-lm="pitch" aria-current="${mode === "pitch"}">Campo</button><button class="press" data-lm="list" aria-current="${mode === "list"}">Elenco</button></div><button class="press lufs-b" data-lufs aria-label="Campo a schermo intero">${LUFS_IC}</button></div>
       <div class="lupitch"${mode === "pitch" ? "" : " hidden"}>${pitch}</div>` : ""}
       <div class="lu lulist"${mode === "list" ? "" : " hidden"}><div>${head(rH, m.home)}${col2(rH, m.home, true)}</div><div>${head(rA, m.away)}${col2(rA, m.away, true)}</div></div>
@@ -3145,7 +3153,7 @@ const FOTO_BASE = "https://stich130476.github.io/calcio-hub/";
 let FOTO = store.get("foto") || {};
 getJSON(FOTO_BASE + "foto.json", 300).then(r => { FOTO = (r.data && r.data.giocatori) || {}; store.set("foto", FOTO); }).catch(() => {});
 const myFace = (id, name, cls = "hs") => { const f = FOTO[String(id)];
-  return f.foto ? `<img class="${cls} my" src="${FOTO_BASE + esc(f.foto)}" alt="" onerror="this.outerHTML='<span class=&quot;${cls} ph&quot;>${initials(name)}</span>'">` : `<span class="${cls} ph">${initials(name)}</span>`; };
+  return f.foto ? `<img class="${cls} my" src="${FOTO_BASE + esc(f.foto)}?v=${APP_VER}" alt="" onerror="this.outerHTML='<span class=&quot;${cls} ph&quot;>${initials(name)}</span>'">` : `<span class="${cls} ph">${initials(name)}</span>`; };
 const faceImg = (id, name, cls = "hs") => FOTO[String(id)] ? myFace(id, name, cls) : `<img class="${cls}" src="${headUrl(id)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=&quot;${cls} ph&quot;>${initials(name)}</span>'">`;
 async function teamRosa(f, key, box){
   box.innerHTML = `<div class="sheet"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>`;
@@ -3475,7 +3483,7 @@ document.addEventListener("click", e => {
   const { m, L } = LU_SNAP, ph = phase(m);
   const mid = m.state === "pre" ? `<span class="lf-t">${esc(timeOf(m.date))}</span>` : `<span class="lf-s">${esc(m.home.score ?? "")} – ${esc(m.away.score ?? "")}</span><small>${esc(ph.label)}</small>`;
   const o = document.createElement("div"); o.id = "lufs"; o.className = "lufs";
-  o.innerHTML = `<div class="lf-h"><div class="lf-c">${esc(L.n || "")} · ${esc(fmt(m.date, { weekday:"long", day:"numeric", month:"long" }))}</div>
+  o.innerHTML = `<div class="lf-h">${m.state === "pre" ? `<div class="lf-u"><i></i>Formazioni ufficiali</div>` : ""}<div class="lf-c">${esc(L.n || "")} · ${esc(fmt(m.date, { weekday:"long", day:"numeric", month:"long" }))}</div>
       <div class="lf-m"><div class="lf-tm">${crest(m.home.logo, m.home.name)}<b>${esc(m.home.name)}</b></div><div class="lf-mid">${mid}</div><div class="lf-tm a"><b>${esc(m.away.name)}</b>${crest(m.away.logo, m.away.name)}</div></div></div>
     <div class="lf-p">${src.outerHTML}</div><div class="lf-f">Calcio Hub</div>
     <button class="iconbtn close lf-x" data-lufsx aria-label="Chiudi">${ICONS.close}</button>`;
@@ -3529,8 +3537,8 @@ const NOH = new Set(store.get("noh") || []);
 function pitchFace(a){
   const id = String(a.id || ""), nm = a.displayName || "", w = store.get("wp2:" + id);
   if (FOTO[id]) return myFace(id, nm);
-  if (id && NOH.has(id) && w && Date.now() - w.t < 30 * 864e5)
-    return w.u ? `<img class="hs wk" src="${esc(w.u)}" alt="" onerror="this.outerHTML='<span class=&quot;hs ph&quot;>${initials(nm)}</span>'">` : `<span class="hs ph">${initials(nm)}</span>`;
+  // sul campo niente foto di Wikipedia (scattate in posti diversi, stonano): senza foto propria o ESPN c'è la maglia del club
+  if (id && NOH.has(id)) return `<span class="hs ph">${initials(nm)}</span>`;
   return `<img class="hs" src="${headUrl(id)}" alt="" onerror="pitchMiss(this)">`;
 }
 /* Foto in Rosa e Marcatori: stessa logica (scelte da Stefano › ESPN › Wikipedia).
@@ -4038,10 +4046,14 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.0", APP_DATE = "30 novembre 2026";
+const APP_VER = "6.1", APP_DATE = "30 novembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
+  ["6.1", "30 novembre 2026", ["Le foto dei giocatori inviate da Stefano sono state uniformate: stesso sfondo grigio chiarissimo, stessa inquadratura e stessa grandezza del viso.",
+    "Sul campo delle formazioni non compaiono più foto prese da Wikipedia: se manca la foto, c'è la maglia del club con il numero.",
+    "Anche le foto di ESPN sul campo hanno lo stesso sfondo delle altre.",
+    "Prima della partita, appena escono, le formazioni sono segnalate come \"Formazioni ufficiali\", anche a schermo intero."]],
   ["6.0", "30 novembre 2026", ["La rinascita: nuovo tema \"Stadio\" con le linee del campo in filigrana, le intestazioni a strisce d'erba e i punteggi come il tabellone dello stadio.",
     "Nuovo gruppo \"Seconde divisioni\": Serie B, Serie C, Championship, LaLiga 2, 2. Bundesliga e Ligue 2, con partite, live, classifiche e zone colorate. Subito dopo il gruppo \"Nazionali\".",
     "Campo delle formazioni rifatto: erba verde chiaro a strisce (di notte in un verde più profondo), foto su fondo bianco, numero e cognome ben leggibili, squadre e moduli sopra e sotto il campo.",
