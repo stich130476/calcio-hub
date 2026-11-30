@@ -1404,6 +1404,70 @@ body.land::after{left:0}
 .lu-info .lu-st svg{width:15px;height:15px;opacity:.8}
 
 .cface.my img{transform:none;object-position:50% 50%}
+
+.u23warn{display:block;margin-top:4px;color:#f3c969;font-weight:600}
+html[data-theme="light"] .u23warn{color:#a86c00}
+/* ---------- Versione per computer (6.9): solo schermi larghi con mouse; iPhone e iPad non cambiano ---------- */
+@media (min-width:1200px) and (hover:hover) and (pointer:fine){
+  .inner{max-width:1480px}
+  #list > .sheet{columns:2;column-gap:16px;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;overflow:visible}
+  #list > .sheet > section{break-inside:avoid;margin-bottom:16px;background:var(--sheet);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:0 12px 28px rgba(0,0,0,.28)}
+  html[data-theme="light"] #list > .sheet > section{box-shadow:0 10px 26px rgba(30,50,110,.10)}
+  #list > .sheet > section > .band{border-top:0}
+  [data-ev],.lg,.press,.sres,.cr,[data-tid],[data-pid],.chip,.day,.tab,.iconbtn,.src,.pal,[role="button"]{cursor:pointer}
+  .m{transition:background .15s ease}
+  .m:hover{background:rgba(255,255,255,.06)}
+  html[data-theme="light"] .m:hover{background:rgba(30,50,110,.05)}
+  .lg:hover .medal{transform:scale(1.06);transition:transform .15s ease}
+  .press:hover,.src:hover,.chip:hover,.day:hover{filter:brightness(1.08)}
+  .sres:hover,.cmpi:hover,.pal:hover{background:rgba(255,255,255,.05)}
+  html[data-theme="light"] .sres:hover,html[data-theme="light"] .cmpi:hover{background:rgba(30,50,110,.04)}
+  .tab:hover{opacity:.9}
+  .kbdhint{display:block}
+}
+.kbdhint{display:none;text-align:center;font-size:11.5px;color:var(--mute);margin:10px 0 4px}
+
+/* Tabellone */
+.tbbtn{margin:10px auto 0}
+.tbbtn svg{width:16px;height:16px}
+.tbov{position:fixed;inset:0;z-index:220;display:flex;align-items:center;justify-content:center;flex-direction:column;
+  background:radial-gradient(80% 60% at 50% 40%,#0d1830,#03060d 75%);color:#f4f7ff;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
+.tbov::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.07;background:radial-gradient(circle,#fff 0 1px,transparent 1.4px) 0 0/6px 6px}
+.tb-in{position:relative;width:min(1100px,100%);display:flex;flex-direction:column;align-items:center;gap:14px}
+.tb-x{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:14px}
+.tb-top{display:flex;align-items:center;gap:8px;font:700 13px var(--f-num);letter-spacing:.14em;text-transform:uppercase;color:#9fb3d9}
+.tb-top img{width:24px;height:24px;object-fit:contain}
+.tb-main{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:clamp(12px,3vw,40px);width:100%}
+.tb-t{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0}
+.tb-t .tb-c{width:clamp(56px,11vw,120px);height:clamp(56px,11vw,120px)}
+.tb-t b{font:800 clamp(18px,3.2vw,34px) var(--f-num);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tb-s{display:flex;align-items:center;gap:8px;padding:10px 18px;border-radius:16px;background:linear-gradient(180deg,#0b1328,#050a16);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 2px 0 rgba(255,255,255,.06),0 10px 30px rgba(0,0,0,.5)}
+.tb-d{font:800 clamp(64px,14vw,170px)/1 var(--f-num);font-variant-numeric:tabular-nums;color:#ffd75e;text-shadow:0 0 18px rgba(255,200,60,.55),0 0 2px #fff}
+.tb-sep{font:800 clamp(40px,8vw,100px)/1 var(--f-num);color:#ffd75e;opacity:.7}
+.tb-clk{font:800 clamp(16px,2.6vw,26px) var(--f-num);letter-spacing:.1em;text-transform:uppercase;color:#c9d6f2}
+.tb-clk.live{color:#2ee66b;text-shadow:0 0 10px rgba(46,230,107,.6)}
+.tb-g{display:grid;grid-template-columns:1fr 1fr;gap:20px;width:100%;font:600 clamp(13px,1.8vw,18px) var(--f-num);color:#dfe7fa}
+.tb-g > div{display:flex;flex-direction:column;gap:4px}
+.tb-g > div:first-child{align-items:flex-end;text-align:right}
+.tb-g span{color:#8ea3cc}
+.tb-hint{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);font-size:11.5px;color:#6f84ad}
+@media (orientation:landscape){ .tb-hint{display:none} }
+
+/* Calendario del mese */
+.mcal{padding:12px 12px 10px;margin-bottom:12px}
+.mc-h{font:800 17px var(--f-num);margin:0 4px 8px}
+.mc-w,.mc-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.mc-w span{text-align:center;font:700 11px var(--f-num);color:var(--mute)}
+.mc{position:relative;min-height:46px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:4px;gap:2px}
+.mc b{font:700 13px var(--f-num);color:var(--fg2);white-space:nowrap}
+.mc b small{font-size:9px;font-weight:700;text-transform:uppercase;color:var(--mute)}
+.mc.p b{opacity:.45}
+.mc.t{box-shadow:inset 0 0 0 1.5px var(--c-blue,#2f6bff)}
+.mc.t b{color:var(--fg)}
+.mc.g{background:rgba(255,255,255,.06)}
+html[data-theme="light"] .mc.g{background:rgba(30,50,110,.06)}
+.mc i{display:flex;gap:1px}
+.mc i .crest{width:18px;height:18px}
 </style>
 </head>
 <body>
@@ -2088,7 +2152,14 @@ async function u23Table(){
     stats:[["rank",x.pos],["gamesPlayed",x.g],["wins",x.v],["ties",x.n],["losses",x.p],["pointsFor",x.gf],["pointsAgainst",x.gs],["pointDifferential",x.gf - x.gs],["points",x.pt]].map(([name, value]) => ({ name, value }))
   }));
   const notes = c.righe.filter(x => x.nota).map(x => x.squadra + ": " + x.nota).join(" · ");
-  return { data:{ standings:{ entries } }, at, stale, upd:c.aggiornata, notes };
+  return { data:{ standings:{ entries } }, at, stale, upd:c.aggiornata, updRes:data.aggiornato, notes };
+}
+/* Lega Pro: da dove vengono i dati e quanto sono freschi, sempre in chiaro */
+function u23Fonti(r){
+  const d = x => x ? esc(fmt(new Date(x + "T12:00:00"), { day:"numeric", month:"long" })) : "";
+  let t = `Girone C dell'Inter U23 · classifica: fonte FotMob${r.upd ? ", aggiornata al " + d(r.upd) : ""} · risultati: inter.it${r.updRes ? ", aggiornati al " + d(r.updRes) : ""}.`;
+  if (r.upd && r.updRes && r.updRes > r.upd) t += ` <b class="u23warn">La classifica è ferma al ${d(r.upd)}: non comprende ancora le ultime partite.</b>`;
+  return t;
 }
 async function viewU23(){
   let r;
@@ -2255,6 +2326,7 @@ async function viewMieAll(){
   if (!all.length){ box.innerHTML = `<div class="sheet">${emptyBox("Nessuna partita in programma", "Il calendario delle tue squadre non è ancora disponibile.", true)}</div>`; return; }
   const today = dayKey(new Date());
   const groups = [];
+  const calHtml = monthCal(all);
   for (const x of all){ const k = dayKey(x.m.date); if (!groups.length || groups[groups.length-1].k !== k) groups.push({ k, ms:[] }); groups[groups.length-1].ms.push(x.m); }
   let html = "";
   for (const g of groups){
@@ -2262,12 +2334,13 @@ async function viewMieAll(){
     const live = g.ms.some(m => m.state === "in");
     const wd = fmt(m0.date, { weekday:"long" }), lab = live ? "In corso" : dd === 0 ? "Oggi" : dd === 1 ? "Domani" : wd;
     const sub = (dd === 0 || dd === 1 || live) ? wd : "tra " + dd + " giorni";
-    html += `<div class="sheet dayc${dd === 0 || live ? " now" : ""}"><div class="dayhd">
+    html += `<div class="sheet dayc${dd === 0 || live ? " now" : ""}" id="dk${g.k}"><div class="dayhd">
       <span class="dcal"><small>${esc(fmt(m0.date, { month:"short" }).replace(".", ""))}</small><b>${esc(fmt(m0.date, { day:"numeric" }))}</b></span>
       <div class="dlab"><b>${esc(lab.charAt(0).toUpperCase() + lab.slice(1))}</b><span>${esc(sub)}</span></div>
       <span class="dcnt">${g.ms.length} ${g.ms.length === 1 ? "partita" : "partite"}</span></div>
       <div class="rows">${g.ms.map(m => matchRow(m, BY[m.slug] || { s:m.slug, n:m.slug === "ita.3" ? "Serie C" : m.slug }, true)).join("")}</div></div>`;
   }
+  html = calHtml + html;
   box.innerHTML = html + `<p class="note" style="text-align:center;margin-top:12px">Tutte le prossime partite delle tue squadre, in ordine di data e ora.</p>`;
   clearTimeout(refreshTimer);
   if (all.some(x => x.m.state === "in")) refreshTimer = setTimeout(() => { if (S.tab === "mie" && S.fav === "all" && !openEv) viewMieAll(); }, 30000);
@@ -2376,7 +2449,7 @@ async function viewTab(){
   }).join("");
   const legend = used.size ? `<div class="legend">${[...used].map(k => `<span><i style="background:${ZINFO[k][1]}"></i>${ZINFO[k][0]}</span>`).join("")}</div>` : "";
   if (L.s === "ita.3"){
-    $("#tbl").innerHTML = `<div class="sheet">${html}${legend}</div><p class="note">Girone C dell'Inter U23 · aggiornata ogni sera${r.upd ? " (ultima: " + esc(fmt(new Date(r.upd + "T12:00:00"), { day:"numeric", month:"long" })) + ")" : ""}.${r.notes ? " " + esc(r.notes) + "." : ""}<br>Ruota il telefono per vittorie, pareggi, sconfitte e gol.</p>`;
+    $("#tbl").innerHTML = `<div class="sheet">${html}${legend}</div><p class="note">${u23Fonti(r)}${r.notes ? " " + esc(r.notes) + "." : ""}<br>Ruota il telefono per vittorie, pareggi, sconfitte e gol.</p>`;
     return;
   }
   const lvHead = anyLive ? `<div class="lvhead"><span class="lvdot"></span><div><b>Classifica live</b><span>Calcolata coi risultati delle partite in corso · diventa ufficiale a fine partita</span></div></div>` : "";
@@ -2778,7 +2851,8 @@ async function openMatch(slug, id, again){
       <div class="compl">${logo ? `<img src="${esc(logo)}" alt="">` : ""}${esc(L.n)}</div>
       <div class="when">${fmt(m.date, { weekday:"short", day:"numeric", month:"short" }).replace(/\./g, "")} · ${timeOf(m.date)}${m.note ? " · " + esc(m.note) : ""}</div>
       <div class="vs">${side(m.home)}<div><div>${center}</div><div class="stt">${stt}</div></div>${side(m.away)}</div>
-      ${m.venue ? `<div class="venue">${esc(m.venue)}</div>` : ""}</div><div id="rkbox">${rkBox(m, slug)}</div>`;
+      ${m.venue ? `<div class="venue">${esc(m.venue)}</div>` : ""}${m.state !== "pre" ? `<button class="src press tbbtn" data-tabellone>${TB_IC}Tabellone</button>` : ""}</div><div id="rkbox">${rkBox(m, slug)}</div>`;
+  TB_M = { m, L, ke:d.keyEvents || [], slug, id };
 
   /* Marcatori e cartellini */
   const homeId = m.home.id;
@@ -2915,6 +2989,13 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") closeMatch();
+  /* computer: frecce per cambiare giorno, R per aggiornare, 1-5 per le sezioni (solo se non si sta scrivendo) */
+  if (!e.metaKey && !e.ctrlKey && !e.altKey && !(e.target.closest && e.target.closest("input,textarea")) && !document.querySelector(".ov")){
+    if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && S.tab === "oggi"){ const nd = S.day + (e.key === "ArrowRight" ? 1 : -1); if (nd >= -2 && nd <= 6){ S.day = nd; save(); viewOggi(); } e.preventDefault(); return; }
+    if (e.key === "r" || e.key === "R"){ const b = document.querySelector("[data-refresh],#refresh,.refresh"); if (b) b.click(); else render(); return; }
+    const T = { "1":"oggi", "2":"mie", "3":"tab", "4":"stat", "5":"albo" }[e.key];
+    if (T){ const b = document.querySelector(`.tab[data-t="${T}"],[data-tab="${T}"]`); if (b) b.click(); else { S.tab = T; save(); renderTabs(); render(); } return; }
+  }
   if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-ev]") && !e.target.dataset.ev.startsWith("u23")){ e.preventDefault(); openMatch(e.target.dataset.sl, e.target.dataset.ev); }
 });
 
@@ -3847,6 +3928,58 @@ async function uffBanner(m, box, still){
   } catch {}
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-uffev]"); if (b) openMatch(b.dataset.uffsl, b.dataset.uffev); });
+
+/* ---------- Modalità tabellone: la partita a tutto schermo come il tabellone dello stadio ---------- */
+let TB_M = null, tbTimer = null;
+const TB_IC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4M8 9v4M16 9v4"/></svg>`;
+function tbHtml(){
+  const { m, L, ke } = TB_M, ph = phase(m);
+  const goals = side => (ke || []).filter(k => { const t = ((k.type && (k.type.type || k.type.text)) || "").toLowerCase(); return (k.scoringPlay || /goal|penalty---scored|own/.test(t)) && k.team && String(k.team.id) === String(side.id); })
+    .map(k => { const a = ((k.participants || [])[0] || {}).athlete || {}, t = ((k.type && (k.type.type || k.type.text)) || "").toLowerCase();
+      return `<div>${esc(surnameOf(a.displayName || ""))} <span>${esc((k.clock && k.clock.displayValue) || "")}${/own/.test(t) ? " (aut.)" : /penalty/.test(t) ? " (rig.)" : ""}</span></div>`; }).join("");
+  return `<div class="tb-top">${leagueLogo(m.slug) ? `<img src="${esc(leagueLogo(m.slug))}" alt="">` : ""}${esc(L.n || "")}${m.venue ? " · " + esc(m.venue) : ""}</div>
+    <div class="tb-main"><div class="tb-t">${crest(m.home.logo, m.home.name, "crest tb-c")}<b>${esc(m.home.name)}</b></div>
+      <div class="tb-s"><span class="tb-d">${esc(m.home.score ?? "0")}</span><span class="tb-sep">:</span><span class="tb-d">${esc(m.away.score ?? "0")}</span></div>
+      <div class="tb-t">${crest(m.away.logo, m.away.name, "crest tb-c")}<b>${esc(m.away.name)}</b></div></div>
+    <div class="tb-clk${m.state === "in" ? " live" : ""}">${esc(ph.label || "")}${ph.soTxt ? " · " + esc(ph.soTxt) : ""}</div>
+    <div class="tb-g"><div>${goals(m.home)}</div><div>${goals(m.away)}</div></div>`;
+}
+function openTabellone(){
+  if (!TB_M) return;
+  const o = document.createElement("div"); o.id = "tbov"; o.className = "tbov";
+  o.innerHTML = `<div class="tb-in">${tbHtml()}</div><button class="iconbtn close tb-x" aria-label="Chiudi">${ICONS.close}</button><div class="tb-hint">Gira il telefono in orizzontale · si aggiorna da solo</div>`;
+  document.body.appendChild(o);
+  o.querySelector(".tb-x").onclick = closeTabellone;
+  clearInterval(tbTimer);
+  if (TB_M.m.state === "in") tbTimer = setInterval(async () => {
+    if (!document.getElementById("tbov")) return clearInterval(tbTimer);
+    try { const u = `${API}/site/v2/sports/soccer/${TB_M.slug}/summary?event=${TB_M.id}`; mem.delete(u);
+      const r = await getJSON(u, 15, true), d = r.data, comp = ((d.header || {}).competitions || [])[0] || {};
+      const m2 = norm({ id:TB_M.id, date: comp.date, competitions:[comp] }, TB_M.slug); m2.venue = TB_M.m.venue;
+      TB_M = Object.assign({}, TB_M, { m:m2, ke:d.keyEvents || [] }); const el = document.querySelector("#tbov .tb-in"); if (el) el.innerHTML = tbHtml();
+    } catch {}
+  }, 20000);
+}
+function closeTabellone(){ clearInterval(tbTimer); const o = document.getElementById("tbov"); if (o) o.remove(); }
+document.addEventListener("click", e => { if (e.target.closest("[data-tabellone]")) openTabellone(); });
+
+/* ---------- Calendario del mese delle squadre del cuore (nelle Mie, "Per orario") ---------- */
+function monthCal(all){
+  /* cinque settimane a partire da lunedì di questa settimana: si vedono sempre le prossime partite, anche a fine mese */
+  const now = new Date(), today = dayKey(now), byDay = new Map();
+  all.forEach(x => { const k = dayKey(x.m.date); if (!byDay.has(k)) byDay.set(k, []); x.favs.forEach(f => { if (!byDay.get(k).some(z => z.name === f.name)) byDay.get(k).push(f); }); });
+  const wd = (+fmt(now, { weekday:"narrow" }) , ["lun","mar","mer","gio","ven","sab","dom"].indexOf(fmt(now, { weekday:"short" }).replace(".", "").toLowerCase()));
+  const start = new Date(now.getTime() - (wd < 0 ? 0 : wd) * 864e5);
+  const cells = [];
+  for (let i = 0; i < 35; i++){
+    const d = new Date(start.getTime() + i * 864e5), k = dayKey(d), fs = byDay.get(k) || [], dn = +fmt(d, { day:"numeric" });
+    const lab = dn === 1 || i === 0 ? `${dn} <small>${esc(fmt(d, { month:"short" }).replace(".", ""))}</small>` : dn;
+    cells.push(`<span class="mc${k === today ? " t" : ""}${k < today ? " p" : ""}${fs.length ? " g" : ""}"${fs.length ? ` data-dk="${k}" role="button"` : ""}><b>${lab}</b><i>${fs.slice(0, 2).map(f => crest(f.logo, f.name)).join("")}</i></span>`);
+  }
+  return `<div class="sheet mcal"><div class="mc-h">Calendario delle tue squadre</div>
+    <div class="mc-w">${["L","M","M","G","V","S","D"].map(x => `<span>${x}</span>`).join("")}</div><div class="mc-g">${cells.join("")}</div></div>`;
+}
+document.addEventListener("click", e => { const c = e.target.closest("[data-dk]"); if (!c) return; const g = document.getElementById("dk" + c.dataset.dk); if (g) g.scrollIntoView({ behavior:"smooth", block:"start" }); });
 /* ---------- Formazioni a schermo intero: le due squadre in una sola schermata, pronte per l'istantanea ---------- */
 let LU_SNAP = null;
 const LUFS_IC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>`;
@@ -4517,10 +4650,14 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.8", APP_DATE = "30 novembre 2026";
+const APP_VER = "6.9", APP_DATE = "30 novembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
+  ["6.9", "30 novembre 2026", ["Modalità tabellone: nella scheda di una partita in corso o finita, il tasto \"Tabellone\" mostra il risultato a tutto schermo come allo stadio, con i marcatori; durante la partita si aggiorna da solo.",
+    "Nelle Mie, in \"Per orario\", il calendario delle prossime cinque settimane con gli stemmi delle tue squadre nei giorni di partita (tocca un giorno per andarci).",
+    "Versione per computer: su schermi larghi con il mouse le partite stanno su due colonne, righe e pulsanti reagiscono al passaggio del mouse, e ci sono i tasti rapidi (frecce per cambiare giorno, R per aggiornare, 1–5 per le sezioni). Su iPhone e iPad non cambia nulla.",
+    "Inter U23: sotto la classifica la fonte e la data, sia della classifica sia dei risultati; se la classifica è più vecchia delle ultime partite c'è un avviso."]],
   ["6.8", "30 novembre 2026", ["iPad: nella scheda della partita il campo si vede intero in una schermata. In verticale le panchine sono sulla destra; in orizzontale il campo si gira (casa a sinistra, ospiti a destra) e le panchine sono sotto. Sull'iPhone non cambia nulla.",
     "Stellina dei giocatori: diventa piena quando lo segui, e non si blocca più dopo averlo tolto.",
     "Allenatore: bilancio della stagione in corso con la sua squadra (partite, vittorie, pareggi, sconfitte, anche per competizione); facce più vicine al viso.",
