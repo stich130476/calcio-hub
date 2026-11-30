@@ -1215,7 +1215,7 @@ html[data-theme="light"] .wl-b .wl-go{background:linear-gradient(180deg,#2f6bff,
 .ptm b{font:800 17px var(--f-num);color:var(--fg)}
 .ptm span{font:600 16px var(--f-num);color:var(--fg2)}
 .pwrap .pitch{margin:0 6px;border-radius:6px;border:0;box-shadow:none;
-  background:repeating-linear-gradient(135deg,rgba(255,255,255,.16) 0 9%,rgba(255,255,255,0) 9% 18%),linear-gradient(180deg,#bfe8cb,#b3e2c1)}
+  background:repeating-linear-gradient(180deg,rgba(255,255,255,.22) 0 9.09%,rgba(255,255,255,0) 9.09% 18.18%),linear-gradient(180deg,#bfe8cb,#b3e2c1)}
 .pwrap .pitch .ln{border-color:rgba(255,255,255,.95);border-width:2px}
 .pwrap .pitch .half{border-width:2px 0 0}
 .pwrap .pitch .pdot{background:#fff}
@@ -1237,12 +1237,21 @@ html[data-theme="light"] .wl-b .wl-go{background:linear-gradient(180deg,#2f6bff,
 .pitch .po svg{width:14px;height:14px}
 .pitch .cap{display:inline-grid;place-items:center;width:15px;height:15px;margin-right:4px;border-radius:50%;background:#14233f;color:#fff;font:800 9px var(--f-num);vertical-align:1px}
 /* di notte lo stesso campo, in un verde più profondo */
-html:not([data-theme="light"]) .pwrap .pitch{background:repeating-linear-gradient(135deg,rgba(255,255,255,.045) 0 9%,rgba(255,255,255,0) 9% 18%),linear-gradient(180deg,#1f5a40,#1a4f38)}
+html:not([data-theme="light"]) .pwrap .pitch{background:repeating-linear-gradient(180deg,rgba(255,255,255,.055) 0 9.09%,rgba(255,255,255,0) 9.09% 18.18%),linear-gradient(180deg,#1f5a40,#1a4f38)}
 html:not([data-theme="light"]) .pwrap .pitch .ln{border-color:rgba(255,255,255,.55)}
 html:not([data-theme="light"]) .pwrap .pitch .pl b,html:not([data-theme="light"]) .pwrap .pitch .pl b em{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .lf-p .pwrap{height:100%;display:flex;flex-direction:column;align-items:center;margin:0}
 .lf-p .pwrap .pitch{flex:none;height:calc(100% - 84px);width:auto;max-width:100%;aspect-ratio:68/128;margin:0}
 .lf-p .ptm{padding:5px 8px}
+
+/* Senza foto: al posto delle iniziali una maglia nei colori del club con il numero */
+.pwrap .pitch .pl .hw .hs.ph{font-size:0;background:#fff;position:relative}
+.pwrap .pitch .pl .hw .hs.ph::before{content:"";position:absolute;inset:14% 12% 10%;background:var(--k1);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 30'%3E%3Cpath d='M11 1l-8 4-3 8 5 2 1-3v18h20V12l1 3 5-2-3-8-8-4c-1 2.6-3 4-5 4s-4-1.4-5-4z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 30'%3E%3Cpath d='M11 1l-8 4-3 8 5 2 1-3v18h20V12l1 3 5-2-3-8-8-4c-1 2.6-3 4-5 4s-4-1.4-5-4z'/%3E%3C/svg%3E") center/contain no-repeat;
+  filter:drop-shadow(0 0 .6px rgba(0,0,0,.55))}
+.pwrap .pitch .pl:has(.hs.ph)::after{content:attr(data-jn);position:absolute;left:0;right:0;top:calc(var(--hsz) * .5 - 6px);text-align:center;
+  font:800 12px/1 var(--f-num);color:var(--k2);z-index:2;pointer-events:none}
 </style>
 </head>
 <body>
@@ -3439,7 +3448,10 @@ function pitchHtml(rH, rA, m){
     const card = e.rc ? `<span class="pv pc r"></span>` : e.yc ? `<span class="pv pc y"></span>` : "";
     const out = e.out || p.subbedOut ? `<span class="pv po">${e.out ? `<i>${esc(e.out)}</i>` : ""}${SWAP_IC}</span>` : "";
     const cap = p.captain || (a.captain === true) ? `<span class="cap">C</span>` : "";
-    return `<div class="pl" style="left:${x}%;top:${y}%;--plc:${col}" ${luData(a, p, t, m.slug)} role="button"><span class="hw">${pitchFace(a)}</span>${goals}${card}${out}<b>${cap}<em>${esc(p.jersey || "")}</em>${esc(surname(a))}</b></div>`;
+    const kc = clubColors(t) || ["#5a6a89", "#ffffff"], k1 = kc[0];
+    const lum = h => { const n = parseInt(String(h).replace("#", "").slice(0, 6), 16) || 0; return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; };
+    const k2 = lum(k1) > 0.6 ? (kc[1] && lum(kc[1]) < 0.6 ? kc[1] : "#14233f") : "#ffffff";
+    return `<div class="pl" style="left:${x}%;top:${y}%;--plc:${col};--k1:${k1};--k2:${k2}" ${luData(a, p, t, m.slug)} role="button"><span class="hw">${pitchFace(a)}</span>${goals}${card}${out}<b>${cap}<em>${esc(p.jersey || "")}</em>${esc(surname(a))}</b></div>`;
   };
   const col = t => t.color && /^[0-9a-f]{6}$/i.test(t.color) && !/^(ffffff|000000)$/i.test(t.color) ? "#" + t.color + "aa" : "rgba(255,255,255,.18)";
   // casa in alto (attacca verso il basso, sinistra/destra specchiate), ospiti in basso: come FotMob, Sofascore e le app più diffuse
@@ -4032,8 +4044,9 @@ const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione
 const NOVITA = [
   ["6.0", "30 novembre 2026", ["La rinascita: nuovo tema \"Stadio\" con le linee del campo in filigrana, le intestazioni a strisce d'erba e i punteggi come il tabellone dello stadio.",
     "Nuovo gruppo \"Seconde divisioni\": Serie B, Serie C, Championship, LaLiga 2, 2. Bundesliga e Ligue 2, con partite, live, classifiche e zone colorate. Subito dopo il gruppo \"Nazionali\".",
-    "Campo delle formazioni rifatto: erba verde chiaro a strisce diagonali (di notte in un verde più profondo), foto su fondo bianco, numero e cognome ben leggibili, squadre e moduli sopra e sotto il campo.",
+    "Campo delle formazioni rifatto: erba verde chiaro a strisce (di notte in un verde più profondo), foto su fondo bianco, numero e cognome ben leggibili, squadre e moduli sopra e sotto il campo.",
     "Sul campo si vedono gol, autogol, cartellini e il minuto di sostituzione di ogni giocatore.",
+    "Giocatori senza foto: al posto delle iniziali una maglia nei colori del club con il numero.",
     "Storia come una bacheca: mensola dorata sotto l'albo d'oro e record come targhe incise.",
     "Scheda squadra con i colori sociali del club.",
     "Il campionato norvegese ha il suo logo (l'orso dell'Eliteserien), anche senza connessione.",
