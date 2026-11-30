@@ -1186,6 +1186,27 @@ html[data-theme="light"] .arec .ar-i{background:#fbe9bd;color:#a86c00}
 .wl-b .wl-go{background:linear-gradient(180deg,#2f6bff,#1d4fd8);border-color:transparent;color:#fff}
 html[data-theme="light"] .wl-b button{background:#fff;color:var(--fg)}
 html[data-theme="light"] .wl-b .wl-go{background:linear-gradient(180deg,#2f6bff,#1d4fd8);color:#fff}
+
+/* Formazioni a schermo intero (istantanea) */
+.luseg{display:flex;align-items:center;gap:8px}
+.lufs-b{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;border:1px solid var(--line2);background:rgba(255,255,255,.08);color:var(--fg)}
+.lufs-b svg{width:18px;height:18px}
+.lufs{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;background:var(--bg);
+  padding:calc(env(safe-area-inset-top,0px) + 8px) 10px calc(env(safe-area-inset-bottom,0px) + 6px)}
+.lufs .lf-x{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);right:10px}
+.lf-h{width:100%;max-width:560px;text-align:center;padding:2px 44px 6px}
+.lf-c{font:700 11px var(--f-num);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.lf-m{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-top:6px}
+.lf-tm{display:flex;align-items:center;gap:7px;justify-content:flex-end;min-width:0}
+.lf-tm.a{justify-content:flex-start}
+.lf-tm b{font:800 16px var(--f-num);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lf-tm .crest{width:28px;height:28px}
+.lf-mid{text-align:center}
+.lf-s,.lf-t{display:inline-block;padding:3px 10px;border-radius:10px;font:800 20px var(--f-num);font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#0b1328,#060b18);color:#f4f7ff;border:1px solid rgba(255,255,255,.14)}
+.lf-mid small{display:block;font-size:10.5px;color:var(--mute);margin-top:2px}
+.lf-p{flex:1;min-height:0;width:100%;display:flex;justify-content:center;align-items:flex-start}
+.lf-p .pitch{margin:4px 0 0;height:100%;width:auto;max-width:100%;aspect-ratio:68/128}
+.lf-f{font:700 10px var(--f-num);letter-spacing:.16em;text-transform:uppercase;color:var(--mute);opacity:.7;padding-top:4px}
 </style>
 </head>
 <body>
@@ -2651,9 +2672,10 @@ async function openMatch(slug, id, again){
     };
     const head = (rr, t) => `<div class="fm">${crest(t.logo, t.name)}${esc(rr.formation || "")}</div>`;
     const pitch = pitchHtml(rH, rA, m);
+    LU_SNAP = { m, L };
     const mode = pitch && store.get("luMode") !== "list" ? "pitch" : "list";
     html += `<div class="blk"><h3>Formazioni</h3><div class="sheet">
-      ${pitch ? `<div class="luseg"><div class="seg" data-lumode><button class="press" data-lm="pitch" aria-current="${mode === "pitch"}">Campo</button><button class="press" data-lm="list" aria-current="${mode === "list"}">Elenco</button></div></div>
+      ${pitch ? `<div class="luseg"><div class="seg" data-lumode><button class="press" data-lm="pitch" aria-current="${mode === "pitch"}">Campo</button><button class="press" data-lm="list" aria-current="${mode === "list"}">Elenco</button></div><button class="press lufs-b" data-lufs aria-label="Campo a schermo intero">${LUFS_IC}</button></div>
       <div class="lupitch"${mode === "pitch" ? "" : " hidden"}>${pitch}</div>` : ""}
       <div class="lu lulist"${mode === "list" ? "" : " hidden"}><div>${head(rH, m.home)}${col2(rH, m.home, true)}</div><div>${head(rA, m.away)}${col2(rA, m.away, true)}</div></div>
       <details class="bench"><summary>Panchina</summary><div class="lu"><div>${col2(rH, m.home, false)}</div><div>${col2(rA, m.away, false)}</div></div></details>
@@ -2673,6 +2695,9 @@ async function openMatch(slug, id, again){
   if (INTL.includes(slug)) fillNatForm(m, id);
   if (!h2hEspn.length && !H2H.has(m.home.id + "-" + m.away.id)) h2hFromSchedules(m).then(() => { const b = document.getElementById("h2hb"); if (b && openEv === id) b.innerHTML = h2hHtml(H2H.get(m.home.id + "-" + m.away.id) || [], m); });
   clearTimeout(evTimer);
+  /* Formazioni non ancora uscite (di solito arrivano circa un'ora prima): con la scheda aperta si ricontrolla ogni minuto */
+  const noLu = !(d.rosters || []).some(x => (x.roster || []).length);
+  if (m.state === "pre" && noLu && m.date - Date.now() < 2 * 3600e3) evTimer = setTimeout(() => { mem.delete(`${API}/site/v2/sports/soccer/${slug}/summary?event=${id}`); try { localStorage.removeItem("c:" + `${API}/site/v2/sports/soccer/${slug}/summary?event=${id}`); } catch {} openMatch(slug, id, true); }, 60000);
   if (m.state === "in") evTimer = setTimeout(() => { mem.delete(`${API}/site/v2/sports/soccer/${slug}/summary?event=${id}`); try { localStorage.removeItem("c:" + `${API}/site/v2/sports/soccer/${slug}/summary?event=${id}`); } catch {} openMatch(slug, id, true); }, 20000);
 }
 document.addEventListener("click", e => {
@@ -3364,6 +3389,23 @@ function pitchHtml(rH, rA, m){
     <div class="tl t">${crest(m.home.logo, m.home.name)}${esc(rH.formation || "")}</div><div class="tl b">${crest(m.away.logo, m.away.name)}${esc(rA.formation || "")}</div>
     ${half(LH, false, col(m.home), m.home)}${half(LA, true, col(m.away), m.away)}</div>`;
 }
+
+/* ---------- Formazioni a schermo intero: le due squadre in una sola schermata, pronte per l'istantanea ---------- */
+let LU_SNAP = null;
+const LUFS_IC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>`;
+document.addEventListener("click", e => {
+  if (e.target.closest("[data-lufsx]")){ const o = document.getElementById("lufs"); if (o) o.remove(); return; }
+  if (!e.target.closest("[data-lufs]") || !LU_SNAP) return;
+  const src = document.querySelector("#ov .lupitch .pitch"); if (!src) return;
+  const { m, L } = LU_SNAP, ph = phase(m);
+  const mid = m.state === "pre" ? `<span class="lf-t">${esc(timeOf(m.date))}</span>` : `<span class="lf-s">${esc(m.home.score ?? "")} – ${esc(m.away.score ?? "")}</span><small>${esc(ph.label)}</small>`;
+  const o = document.createElement("div"); o.id = "lufs"; o.className = "lufs";
+  o.innerHTML = `<div class="lf-h"><div class="lf-c">${esc(L.n || "")} · ${esc(fmt(m.date, { weekday:"long", day:"numeric", month:"long" }))}</div>
+      <div class="lf-m"><div class="lf-tm">${crest(m.home.logo, m.home.name)}<b>${esc(m.home.name)}</b></div><div class="lf-mid">${mid}</div><div class="lf-tm a"><b>${esc(m.away.name)}</b>${crest(m.away.logo, m.away.name)}</div></div></div>
+    <div class="lf-p">${src.outerHTML}</div><div class="lf-f">Calcio Hub</div>
+    <button class="iconbtn close lf-x" data-lufsx aria-label="Chiudi">${ICONS.close}</button>`;
+  document.body.appendChild(o);
+});
 /* Dati del giocatore sul campo e nell'elenco: servono per la foto e per aprire la sua scheda */
 const luData = (a, p, t, slug) => ` data-pid="${esc(String(a.id || ""))}" data-pn="${esc(a.displayName || "")}" data-jn="${esc(p.jersey || "")}" data-tm="${esc(t.full || t.name || "")}" data-tid="${esc(t.id || "")}" data-lg="${esc(t.logo || "")}" data-sl="${esc(slug || "")}"`;
 document.addEventListener("click", e => {
@@ -3932,6 +3974,8 @@ const NOVITA = [
     "Scheda squadra con i colori sociali del club.",
     "Il campionato norvegese ha il suo logo (l'orso dell'Eliteserien), anche senza connessione.",
     "Sistemato lo stemma della Juventus (e del Tottenham) che in classifica a volte diventava un grande disco bianco.",
+    "Formazioni a schermo intero: un tasto accanto a \"Campo / Elenco\" mostra le due squadre in una sola schermata, perfetta per l'istantanea.",
+    "Formazioni ufficiali appena escono: con la partita aperta nelle due ore prima del fischio d'inizio l'app ricontrolla ogni minuto.",
     "Alla prima apertura una schermata di benvenuto con le novità."]],
   ["5.7", "24 novembre 2026", ["Il pallone che entra nell'app gira in senso orario, come se rotolasse davvero sul terreno, fino a fermarsi davanti a \"Partite\"."]],
   ["5.6", "24 novembre 2026", ["Finita la presentazione, il pallone entra nell'app rotolando da sinistra con la stessa rotazione del tiro, si ferma davanti a \"Partite\" e smette di girare lentissimamente.", "In verticale il pallone non si vede più fermo all'inizio del tiro."]],
