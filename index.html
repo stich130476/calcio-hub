@@ -1402,6 +1402,8 @@ body.land::after{left:0}
 .lu-info > span:first-child{font:700 11px var(--f-num);letter-spacing:.1em;text-transform:uppercase;color:var(--fg2)}
 .lu-info .lu-st{display:inline-flex;align-items:center;gap:6px;font:600 13px var(--f-num);color:var(--fg2)}
 .lu-info .lu-st svg{width:15px;height:15px;opacity:.8}
+
+.cface.my img{transform:none;object-position:50% 50%}
 </style>
 </head>
 <body>
@@ -2988,8 +2990,11 @@ function teamInfoHtml(v){
     parts.push(v.coachId ? `<span class="ti tcoach lnk press" data-wdc="${esc(v.coachId)}" data-ctid="${esc(v.tid || "")}" data-csl="${esc(v.tslug || "")}" data-cnm="${esc(v.tname || "")}" role="button">${inner}${v.coachWiki ? "" : `<i class="ext">›</i>`}</span>` : v.coachWiki ? `<a class="ti tcoach lnk" href="${esc(v.coachWiki)}" target="_blank" rel="noopener">${inner}</a>` : `<span class="ti tcoach">${inner}</span>`); }
   return parts.join("");
 }
+/* Foto degli allenatori uniformate (stesso sfondo e inquadratura delle foto dei giocatori), per id Wikidata */
+const COACH_FOTO = new Set(["Q10556689", "Q110278664", "Q113627113", "Q116980", "Q119505783", "Q121891089", "Q124514448", "Q1336865", "Q13422032", "Q136368685", "Q1444714", "Q150947", "Q154305", "Q168497", "Q17499", "Q182451", "Q185572", "Q194311", "Q2032119", "Q2073968", "Q210491", "Q2180092", "Q2499750", "Q250901", "Q258115", "Q282551", "Q2926833", "Q295610", "Q296036", "Q297252", "Q30015253", "Q3082153", "Q313000", "Q316704", "Q317216", "Q3189545", "Q32592613", "Q3323802", "Q3362674", "Q3455749", "Q347771", "Q350547", "Q352313", "Q354529", "Q362506", "Q367846", "Q368682", "Q3737807", "Q3807922", "Q3852721", "Q396154", "Q41533", "Q42097340", "Q456652", "Q542990", "Q556688", "Q602465", "Q61709977", "Q64626953", "Q66301", "Q690028", "Q731946", "Q79983", "Q80310717", "Q874777", "Q935117"]);
 /* ---------- ARCHIVIO (6.2) ---------- */
-const coachFace = v => v.coachImg ? `<span class="cface"><img src="${esc(v.coachImg)}" alt="" loading="lazy" onerror="this.parentNode.innerHTML='${esc(initials(v.coach))}'"></span>` : `<span class="cface">${esc(initials(v.coach || ""))}</span>`;
+const coachSrc = (id, img) => id && COACH_FOTO.has(id) ? { u:`${FOTO_BASE}foto/coach/${id}.jpg?v=${APP_VER}`, my:true } : img ? { u:img, my:false } : null;
+const coachFace = v => { const c = coachSrc(v.coachId, v.coachImg); return c ? `<span class="cface${c.my ? " my" : ""}"><img src="${esc(c.u)}" alt="" loading="lazy" onerror="this.parentNode.innerHTML='${esc(initials(v.coach))}'"></span>` : `<span class="cface">${esc(initials(v.coach || ""))}</span>`; };
 /* allenatore nelle righe squadra del campo (sopra e sotto) */
 function fillCoaches(m, root){
   [m.home, m.away].forEach(t => {
@@ -4228,7 +4233,8 @@ async function openCoach(id, ctx){
     const L = await wdLabels([...car.map(x => x.id), ...nat, ...pob]);
     const name = wdLabel(e), img = wdImg(e, 300), cur = car.find(x => !x.b);
     const tm = `https://www.transfermarkt.it/schnellsuche/ergebnis/schnellsuche?query=${encodeURIComponent(name)}`;
-    b.innerHTML = `<div class="ph-head" style="margin-top:30px"><span class="cface big">${img ? `<img src="${esc(img)}" alt="" onerror="this.remove()">` : esc(initials(name))}</span>
+    const cs = coachSrc(id, img);
+    b.innerHTML = `<div class="ph-head" style="margin-top:30px"><span class="cface big${cs && cs.my ? " my" : ""}">${cs ? `<img src="${esc(cs.u)}" alt="" onerror="this.remove()">` : esc(initials(name))}</span>
         <div class="tt"><h1>${esc(name)}</h1><div class="sub">${cur ? "Allenatore " + esc(L[cur.id] || "") : "Allenatore"}</div></div></div>
       <div class="sheet facts">${[age && ["Età", age + " anni"], nat[0] && ["Nazionalità", L[nat[0]]], pob[0] && ["Nato a", L[pob[0]]]].filter(Boolean).map(([k, v]) => `<div><span>${k}</span><b>${esc(String(v))}</b></div>`).join("")}</div>
       ${car.length ? `<div class="seclbl" style="margin:16px 4px 8px">Squadre allenate</div><div class="sheet car">${car.map(x => `<div class="cr${x.b ? "" : " now"}"><span class="cy">${x.a}${x.b ? (x.b !== x.a ? "–" + x.b : "") : "–oggi"}</span><b>${esc(L[x.id] || "")}</b><span></span></div>`).join("")}</div>` : ""}
@@ -4521,7 +4527,8 @@ const NOVITA = [
     "Stadio: le squadre che ci giocano hanno lo stemma ufficiale e si aprono con un tocco.",
     "Carriera del giocatore: gli anni di fila nello stesso club (anche prestito e poi acquisto) sono in una sola riga con i totali.",
     "Testa a testa: competizioni della stagione con le partite giocate da ciascuna squadra, e il totale.",
-    "Formazioni: in cima competizione, giorno, ora, stadio e città."]],
+    "Formazioni: in cima competizione, giorno, ora, stadio e città.",
+    "Facce degli allenatori uniformate per i club di Serie A, Premier League, Liga, Bundesliga e Ligue 1: stesso sfondo e stessa inquadratura dei giocatori."]],
   ["6.7", "30 novembre 2026", ["La Serie C (Lega Pro) ha il suo logo ufficiale, al posto della scritta \"C · Lega Pro\"."]],
   ["6.6", "30 novembre 2026", ["Loghi ufficiali per Supercoppa tedesca, Supercoppa francese, Johan Cruijff Schaal, Scottish Cup, Scottish League Cup e Community Shield (prima c'era un trofeo disegnato)."]],
   ["6.5", "30 novembre 2026", ["Le linee del campo sullo sfondo sono centrate sulla colonna delle partite, non più su tutto lo schermo."]],
