@@ -4973,7 +4973,7 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.9.12", APP_DATE = "30 novembre 2026";
+const APP_VER = "6.9.13", APP_DATE = "30 novembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
@@ -4986,7 +4986,11 @@ const NOVITA = [
     "Filtri a pillola (Le mie, Sfide della settimana, Record): dopo un tocco la fila non torna più all'inizio e il filtro scelto resta in vista.",
     "Facce degli allenatori rifatte da capo: ritratti uniformi e centrati per oltre 270 allenatori (Serie A e B, grandi campionati esteri, coppe europee).",
     "Facce dei giocatori nello stesso stile: ritratti uniformi per circa 6.700 giocatori di Serie A, Serie B e dei campionati esteri; dove manca si usa la foto di prima.",
-    "Scheda squadra: media gol fatti e subiti a partita e porte inviolate."]],
+    "Scheda squadra: media gol fatti e subiti a partita e porte inviolate.",
+    "Calendario delle tue squadre: toccando un giorno la pagina si ferma proprio su quel giorno.",
+    "Giocatori seguiti: la stellina si accende sempre (prima, con la memoria del telefono piena, non riusciva a salvare).",
+    "Titoli della giornata in schede eleganti con categoria colorata, titolo e risultato; su iPhone scorrono di lato con i pallini.",
+    "Sul campo le facce riempiono il cerchio come nella scheda giocatore; su iPad la panchina a lato è in ordine come l'elenco."]],
   ["6.8", "30 novembre 2026", ["iPad: nella scheda della partita il campo si vede intero in una schermata. In verticale le panchine sono sulla destra; in orizzontale il campo si gira (casa a sinistra, ospiti a destra) e le panchine sono sotto. Sull'iPhone non cambia nulla.",
     "Stellina dei giocatori: diventa piena quando lo segui, e non si blocca più dopo averlo tolto.",
     "Allenatore: bilancio della stagione in corso con la sua squadra (partite, vittorie, pareggi, sconfitte, anche per competizione); facce più vicine al viso.",
