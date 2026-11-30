@@ -1498,6 +1498,29 @@ html[data-theme="light"] .bg-t{color:#a86c00}
 .recap2{margin:6px 4px 0;text-align:center;font-size:12.5px;color:var(--fg2)}
 
 .dayc{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 16px)}
+
+/* Sfide della settimana (6.9.2): colori tenui per tipo */
+.bigc.k-champ{border-color:rgba(120,180,255,.35);background:linear-gradient(160deg,rgba(120,180,255,.12),rgba(255,255,255,.02)),var(--sheet)}
+.bigc.k-champ .bg-t{color:#8fc2ff}
+.bigc.k-salv{border-color:rgba(200,208,220,.3);background:linear-gradient(160deg,rgba(200,208,220,.10),rgba(255,255,255,.02)),var(--sheet)}
+.bigc.k-salv .bg-t{color:#c9d1dc}
+.bigall{width:96px;justify-content:center;gap:2px;border-color:var(--line);background:var(--sheet)}
+.bigall b{font:800 24px var(--f-num)}
+.bigall span{font:700 12px var(--f-num);color:var(--fg2)}
+.bigall .chev{font-size:18px;color:var(--mute)}
+.sfchip{padding:6px 14px;gap:6px}
+.sfchip small{font:700 11px var(--f-num);color:var(--mute)}
+.sf-w{display:flex;align-items:baseline;gap:8px;padding:10px 14px 0;flex-wrap:wrap}
+.sf-t{display:flex;align-items:center;gap:5px;font:700 10px var(--f-num);letter-spacing:.1em;text-transform:uppercase;color:#f3c969}
+.sf-t img{width:14px;height:14px;object-fit:contain}
+.sf-w.k-champ .sf-t{color:#8fc2ff} .sf-w.k-salv .sf-t{color:#aab4c2}
+.sf-why{font-size:12px;color:var(--fg2)}
+html[data-theme="light"] .bigc.k-champ .bg-t,html[data-theme="light"] .sf-w.k-champ .sf-t{color:#2f6fc0}
+html[data-theme="light"] .bigc.k-salv .bg-t,html[data-theme="light"] .sf-w.k-salv .sf-t{color:#66707e}
+html[data-theme="light"] .bg-t,html[data-theme="light"] .sf-t{color:#a87400}
+.sf-w + .m{border-top:0;padding-top:6px}
+.sf-w + .m .big{display:none}
+.rows > .sf-w:not(:first-child){border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -2107,7 +2130,7 @@ function bigTag(m, l){
   return "";
 }
 async function loadTops(leagues){
-  const todo = leagues.filter(l => !l.cup && !l.euro && l.s !== "ita.3" && !(TOPS.get(l.s) && Date.now() - TOPS.get(l.s).t < 6 * 3600e3));
+  const todo = leagues.filter(l => !l.cup && !l.euro && l.s !== "ita.3" && !(TOPS.get(l.s) && TOPS.get(l.s).tab && Date.now() - TOPS.get(l.s).t < 6 * 3600e3));
   if (!todo.length) return;
   await Promise.all(todo.map(async l => {
     try {
@@ -2115,8 +2138,8 @@ async function loadTops(leagues){
       const groups = []; const walk = o => { if (!o) return; if (o.standings && (o.standings.entries || []).length) groups.push(o.standings.entries); (o.children || []).forEach(walk); };
       walk(data);
       if (groups.length !== 1) return;                              // classifiche a gironi: niente "vertice"
-      const rows = groups[0].map(e => { const st = {}; (e.stats || []).forEach(x => st[x.name] = x.value ?? +x.displayValue); return { id:String((e.team || {}).id), rank:st.rank || 99, gp:st.gamesPlayed || 0 }; }).sort((a,b) => a.rank - b.rank);
-      TOPS.set(l.s, { t:Date.now(), ids:rows.slice(0, 4).map(x => x.id), gp:Math.min(...rows.slice(0, 4).map(x => x.gp)) });
+      const rows = groups[0].map(e => { const st = {}; (e.stats || []).forEach(x => st[x.name] = x.value ?? +x.displayValue); return { id:String((e.team || {}).id), rank:st.rank || 99, gp:st.gamesPlayed || 0, pts:st.points || 0 }; }).sort((a,b) => a.rank - b.rank);
+      TOPS.set(l.s, { t:Date.now(), ids:rows.slice(0, 4).map(x => x.id), gp:Math.min(...rows.slice(0, 4).map(x => x.gp)), n:rows.length, tab:Object.fromEntries(rows.map(x => [x.id, [x.rank, x.pts, x.gp]])) });
     } catch {}
   }));
   store.set("tops", Object.fromEntries(TOPS));
@@ -4030,21 +4053,63 @@ document.addEventListener("click", e => { const c = e.target.closest("[data-dk]"
 
 /* ---------- Big match della settimana: derby e scontri al vertice dei prossimi 7 giorni ---------- */
 const BIG_RE = /^(inter|ac milan|milan|juventus|napoli|as roma|roma|real madrid|barcelona|barcellona|atl[eé]tico( de)? madrid|atl[eé]tico|bayern( munich| monaco)?|borussia dortmund|dortmund|manchester city|man city|liverpool|arsenal|chelsea|manchester united|man utd|tottenham|paris saint-germain|psg|paris sg|benfica|porto|ajax|celtic|rangers)$/i;
-async function bigWeek(){
+const SF_KIND = { derby:["Derby", 1], vert:["Scontro al vertice", 2], champ:["Zona Champions", 3], playoff:["Zona playoff", 3], salv:["Scontro salvezza", 4], big:["Big match", 5] };
+const SF_FILT = [["all","Tutte"],["vert","Vertice"],["champ","Zona Champions"],["salv","Salvezza"],["derby","Derby"],["big","Big match"]];
+// perché una partita conta: derby, vertice, zona Champions (o playoff in B), salvezza, grandi club
+function sfidaOf(m, l){
+  const nm = t => t.full || t.name || "";
+  const d = derbyOf(m); if (d) return { k:"derby", tag:d, why:"" };
+  const T = !l.euro && !l.cup ? TOPS.get(l.s) : null;
+  const a = T && T.tab && T.tab[String(m.home.id)], b = T && T.tab && T.tab[String(m.away.id)];
+  if (a && b && Math.min(a[2], b[2]) >= 5){
+    const gap = Math.abs(a[1] - b[1]), why = `${Math.min(a[0], b[0])}ª contro ${Math.max(a[0], b[0])}ª · ${gap ? gap + (gap === 1 ? " punto" : " punti") + " di distacco" : "a pari punti"}`;
+    const n = T.n || 20;
+    if (a[0] <= 4 && b[0] <= 4) return { k:"vert", tag:SF_KIND.vert[0], why };
+    if (l.s === "ita.2"){ if (a[0] >= 3 && a[0] <= 8 && b[0] >= 3 && b[0] <= 8 && gap <= 4) return { k:"playoff", tag:SF_KIND.playoff[0], why }; }
+    else if (a[0] >= 3 && a[0] <= 7 && b[0] >= 3 && b[0] <= 7 && gap <= 4) return { k:"champ", tag:SF_KIND.champ[0], why };
+    if (a[0] > n - 6 && b[0] > n - 6 && gap <= 4) return { k:"salv", tag:SF_KIND.salv[0], why };
+  }
+  if (BIG_RE.test(nm(m.home)) && BIG_RE.test(nm(m.away))) return { k:"big", tag:SF_KIND.big[0], why:"" };
+  return null;
+}
+let SF_LIST = [], SF_F = "all";
+async function sfideWeek(){
   const now = new Date(), end = new Date(now.getTime() + 7 * 864e5), keys = [0,1,2,3,4,5,6].map(i => dayKey(new Date(now.getTime() + i * 864e5)));
-  const leagues = LEAGUES.filter(l => l.main && !l.cup);
+  const leagues = LEAGUES.filter(l => (l.main && !l.cup) || l.s === "ita.2");
   await loadTops(leagues).catch(() => {});
   const res = await Promise.all(leagues.flatMap(l => keys.map(k => getJSON(`${API}/site/v2/sports/soccer/${l.s}/scoreboard?dates=${k}`, k === keys[0] ? 300 : 3600).then(r => (r.data.events || []).map(e => ({ m:norm(e, l.s), l }))).catch(() => []))));
-  const list = res.flat().filter(({ m }) => m.state === "pre" && m.date > now && m.date < end)
-    .map(x => Object.assign(x, { tag:derbyOf(x.m) || (!x.l.euro && isTop(x.m) ? "Scontro al vertice" : BIG_RE.test(x.m.home.full || x.m.home.name) && BIG_RE.test(x.m.away.full || x.m.away.name) ? "Big match" : "") }))
-    .filter(x => x.tag).sort((a,b) => a.m.date - b.m.date).slice(0, 8);
-  if (!list.length) return "";
-  return `<div class="seclbl" style="margin:2px 4px 8px">Big match della settimana</div><div class="bigs">${list.map(({ m, l, tag }) => `<div class="bigc press" data-ev="${esc(m.id)}" data-sl="${esc(m.slug)}" role="button">
+  const seen = new Set();
+  return res.flat().filter(({ m }) => m.state === "pre" && m.date > now && m.date < end && !seen.has(m.id) && seen.add(m.id))
+    .map(x => Object.assign(x, sfidaOf(x.m, x.l) || {})).filter(x => x.k)
+    .sort((a,b) => a.m.date - b.m.date);
+}
+const sfCls = k => k === "playoff" ? "champ" : k;
+async function bigWeek(){
+  SF_LIST = await sfideWeek();
+  if (!SF_LIST.length) return "";
+  const top = SF_LIST.slice().sort((a,b) => SF_KIND[a.k][1] - SF_KIND[b.k][1] || a.m.date - b.m.date).slice(0, 5).sort((a,b) => a.m.date - b.m.date);
+  return `<div class="seclbl" style="margin:2px 4px 8px">Sfide della settimana</div><div class="bigs">${top.map(({ m, l, tag, k }) => `<div class="bigc k-${sfCls(k)} press" data-ev="${esc(m.id)}" data-sl="${esc(m.slug)}" role="button">
       <span class="bg-t">${leagueLogo(l.s) ? `<img src="${esc(leagueLogo(l.s))}" alt="">` : ""}${esc(tag)}</span>
       <span class="bg-m">${crest(m.home.logo, m.home.name)}<b>vs</b>${crest(m.away.logo, m.away.name)}</span>
       <span class="bg-n">${esc(m.home.name)} – ${esc(m.away.name)}</span>
-      <span class="bg-d">${esc(fmt(m.date, { weekday:"short", day:"numeric" }).replace(".", ""))} · ${esc(timeOf(m.date))}</span></div>`).join("")}</div>`;
+      <span class="bg-d">${esc(fmt(m.date, { weekday:"short", day:"numeric" }).replace(".", ""))} · ${esc(timeOf(m.date))}</span></div>`).join("")}
+    <div class="bigc bigall press" data-sfall role="button"><b>${SF_LIST.length}</b><span>Vedi tutte</span><span class="chev">›</span></div></div>`;
 }
+function openSfide(){
+  const body = makeSheet("ovBW", 38, "Sfide della settimana");
+  const draw = () => {
+    const L = SF_LIST.filter(x => SF_F === "all" || sfCls(x.k) === SF_F);
+    const cnt = f => SF_LIST.filter(x => f === "all" || sfCls(x.k) === f).length;
+    const days = []; for (const x of L){ const k = dayKey(x.m.date); let g = days.find(d => d.k === k); if (!g) days.push(g = { k, d:x.m.date, xs:[] }); g.xs.push(x); }
+    body.innerHTML = `<div class="ph-head"><div class="tt"><h1>Sfide della settimana</h1><p class="note" style="margin:2px 0 0">Le partite che contano nei prossimi 7 giorni</p></div></div>
+      <div class="chips sfchips">${SF_FILT.filter(([f]) => f === "all" || cnt(f)).map(([f, n]) => `<button class="chip press sfchip k-${f}" data-sff="${f}" aria-current="${SF_F === f}">${esc(n)}<small>${cnt(f)}</small></button>`).join("")}</div>
+      ${days.length ? days.map(g => `<div class="seclbl" style="margin:14px 4px 6px">${esc(fmt(g.d, { weekday:"long", day:"numeric", month:"long" }))}</div><div class="sheet rows">${g.xs.map(({ m, l, tag, k, why }) => `<div class="sf-w k-${sfCls(k)}"><span class="sf-t">${leagueLogo(l.s) ? `<img src="${esc(leagueLogo(l.s))}" alt="">` : ""}${esc(tag)}</span>${why ? `<span class="sf-why">${esc(why)}</span>` : ""}</div>${matchRow(m, l)}`).join("")}</div>`).join("")
+        : `<div class="sheet">${emptyBox("Nessuna sfida", "Con questo filtro non ci sono partite nei prossimi 7 giorni.")}</div>`}`;
+  };
+  draw();
+  body.addEventListener("click", e => { const c = e.target.closest("[data-sff]"); if (!c) return; SF_F = c.dataset.sff; draw(); });
+}
+document.addEventListener("click", e => { if (e.target.closest("[data-sfall]")) { SF_F = "all"; openSfide(); } });
 
 /* ---------- Riepilogo dell'ultima giornata (in Classifica, chiuso: si apre con un tocco) ---------- */
 async function lastRound(L){
@@ -4730,7 +4795,7 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.9.1", APP_DATE = "30 novembre 2026";
+const APP_VER = "6.9.2", APP_DATE = "30 novembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
@@ -4738,7 +4803,7 @@ const NOVITA = [
     "Nelle Mie, in \"Per orario\", il calendario delle prossime cinque settimane con gli stemmi delle tue squadre nei giorni di partita (tocca un giorno per andarci).",
     "Versione per computer: su schermi larghi con il mouse le partite stanno su due colonne, righe e pulsanti reagiscono al passaggio del mouse, e ci sono i tasti rapidi (frecce per cambiare giorno, R per aggiornare, 1–5 per le sezioni). Su iPhone e iPad non cambia nulla.",
     "Inter U23: sotto la classifica la fonte e la data, sia della classifica sia dei risultati; se la classifica è più vecchia delle ultime partite c'è un avviso.",
-    "In Partite, oggi, i big match della settimana: derby, scontri al vertice e sfide tra grandi club dei prossimi 7 giorni.",
+    "In Partite, oggi, le sfide della settimana: le 5 più importanti dei prossimi 7 giorni (derby, vertice, zona Champions, salvezza, grandi club). Con \"Vedi tutte\" si apre la pagina completa con i filtri e il motivo di ogni sfida.",
     "In Classifica, l'ultima giornata: un riquadro che si apre con un tocco, con risultati, gol totali ed eventuale goleada.",
     "Scheda squadra: media gol fatti e subiti a partita e porte inviolate."]],
   ["6.8", "30 novembre 2026", ["iPad: nella scheda della partita il campo si vede intero in una schermata. In verticale le panchine sono sulla destra; in orizzontale il campo si gira (casa a sinistra, ospiti a destra) e le panchine sono sotto. Sull'iPhone non cambia nulla.",
