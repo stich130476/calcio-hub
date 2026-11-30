@@ -1496,6 +1496,8 @@ html[data-theme="light"] .bg-t{color:#a86c00}
 .lrd[open] summary{border-bottom:1px solid var(--line)}
 
 .recap2{margin:6px 4px 0;text-align:center;font-size:12.5px;color:var(--fg2)}
+
+.dayc{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 16px)}
 </style>
 </head>
 <body>
@@ -1698,7 +1700,7 @@ function loadFavs(){
     return Object.assign({}, f, cached && cached.v ? cached.v : {}, { re:new RegExp(f.re || "^" + reEsc(f.name), "i"), look:f.look || lookFor(f.home) });
   });
 }
-function saveFavs(){ try { localStorage.setItem("favs", JSON.stringify(FAVS.map(f => ({ key:f.key, name:f.name, id:f.id, re:f.re.source, look:f.look, home:f.home, logo:f.logo })))); } catch {} }
+function saveFavs(){ store.set("favs", FAVS.map(f => ({ key:f.key, name:f.name, id:f.id, re:f.re.source, look:f.look, home:f.home, logo:f.logo }))); }
 let FAVS = loadFavs();
 const isFavId = id => FAVS.some(f => f.id && f.id === String(id));
 /* Coppe nazionali e supercoppe per campionato */
@@ -1719,7 +1721,20 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
 const store = {
   get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
-  set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+  set(k,v){
+    const val = JSON.stringify(v);
+    try { localStorage.setItem(k, val); return true; } catch {}
+    // memoria piena: libero la copia dei dati scaricati (si riscaricano da soli), poi riprovo
+    try {
+      const ks = []; for (let i = 0; i < localStorage.length; i++){ const x = localStorage.key(i); if (x && x.startsWith("c:") && x !== k) ks.push(x); }
+      const big = ks.map(x => [x, (localStorage.getItem(x) || "").length]).sort((a,b) => b[1] - a[1]);
+      for (let i = 0; i < big.length; i++){
+        localStorage.removeItem(big[i][0]);
+        if (i % 5 === 4 || i === big.length - 1){ try { localStorage.setItem(k, val); return true; } catch {} }
+      }
+    } catch {}
+    return false;
+  }
 };
 const mem = new Map();
 /* Nomi squadra: "Inter" ovunque (ESPN scrive "Inter Milan" o "Internazionale") */
@@ -3652,7 +3667,7 @@ document.addEventListener("click", e => {
   const id = b.dataset.follow, cur = FOLLOW();
   let p = FOLLOW_P.get(id); if (!p) { try { p = JSON.parse(b.dataset.fp || "null"); } catch {} }
   const nx = isFollowed(id) ? cur.filter(x => String(x.id) !== id) : (p ? [...cur, fpData(p)] : cur);
-  store.set("followP", nx.slice(-20));
+  if (!store.set("followP", nx.slice(-20))) { toast("Non riesco a salvare: riprova tra poco"); return; }
   b.classList.toggle("on", isFollowed(id)); b.innerHTML = isFollowed(id) ? ICONS.star : ICONS.starO;
   toast(isFollowed(id) ? "Aggiunto ai giocatori che segui" : "Tolto dai giocatori che segui");
 });
@@ -4011,7 +4026,7 @@ function monthCal(all){
   return `<div class="sheet mcal"><div class="mc-h">Calendario delle tue squadre</div>
     <div class="mc-w">${["L","M","M","G","V","S","D"].map(x => `<span>${x}</span>`).join("")}</div><div class="mc-g">${cells.join("")}</div></div>`;
 }
-document.addEventListener("click", e => { const c = e.target.closest("[data-dk]"); if (!c) return; const g = document.getElementById("dk" + c.dataset.dk); if (g) g.scrollIntoView({ behavior:"smooth", block:"start" }); });
+document.addEventListener("click", e => { const c = e.target.closest("[data-dk]"); if (!c) return; const g = document.getElementById("dk" + c.dataset.dk); if (!g) return; const sc = g.closest(".main") || document.scrollingElement, pad = parseFloat(getComputedStyle(sc).paddingTop) || 0; sc.scrollTo({ top: sc.scrollTop + g.getBoundingClientRect().top - sc.getBoundingClientRect().top - Math.max(pad, 12), behavior:"smooth" }); });
 
 /* ---------- Big match della settimana: derby e scontri al vertice dei prossimi 7 giorni ---------- */
 const BIG_RE = /^(inter|ac milan|milan|juventus|napoli|as roma|roma|real madrid|barcelona|barcellona|atl[eé]tico( de)? madrid|atl[eé]tico|bayern( munich| monaco)?|borussia dortmund|dortmund|manchester city|man city|liverpool|arsenal|chelsea|manchester united|man utd|tottenham|paris saint-germain|psg|paris sg|benfica|porto|ajax|celtic|rangers)$/i;
@@ -4715,7 +4730,7 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.9", APP_DATE = "30 novembre 2026";
+const APP_VER = "6.9.1", APP_DATE = "30 novembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
