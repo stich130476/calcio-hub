@@ -1577,7 +1577,18 @@ html[data-theme="light"] .hl.k-sorpresa{--hc:#2f6fc0} html[data-theme="light"] .
 
 /* Facce FotMob sul campo: tutto il viso dentro il cerchio, con un po' di sfondo sopra la testa */
 .pitch .pl .hw:has(.hs.fm){background:radial-gradient(circle at 50% 30%,#ffffff,#dde3ec)}
-.pitch .pl .hw .hs.fm{transform:scale(.74);transform-origin:50% 100%;object-fit:contain;object-position:50% 100%}
+.pitch .pl .hw .hs.fm{transform:none;object-fit:cover;object-position:50% 0}
+
+/* iPad: panchina a lato del campo con lo stesso stile dell'elenco */
+.luside .fm{display:flex;align-items:center;gap:8px;padding:8px 2px 6px;font:800 15px var(--f-num);color:var(--fg);border-bottom:1px solid var(--line)}
+.luside .fm .crest{width:22px;height:22px}
+.luside .p{display:flex;align-items:baseline;gap:8px;padding:6px 2px;border-bottom:1px solid var(--line);font-size:14px;min-width:0;cursor:pointer}
+.luside .p:last-child{border-bottom:0}
+.luside .p em{font-style:normal;font:600 12.5px var(--f-num);color:var(--mute);min-width:20px;text-align:right}
+.luside .p span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.luside .p .sb{flex:none;font-size:10px;color:var(--mute)}
+.luside .p .sb.in{color:#2fbf71} .luside .p .sb.out{color:#e5484d}
+.luside .p .rl{display:none}
 </style>
 </head>
 <body>
@@ -4962,7 +4973,7 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.9.11", APP_DATE = "30 novembre 2026";
+const APP_VER = "6.9.12", APP_DATE = "30 novembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
