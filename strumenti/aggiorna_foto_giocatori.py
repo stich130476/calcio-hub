@@ -1,4 +1,4 @@
-"""Aggiorna fm-giocatori.json: abbina i giocatori ESPN ai ritratti FotMob (squadre dei campionati principali).
+"""Aggiorna fm-giocatori.json e fm-allenatori.json (+ foto/coach): abbina i giocatori ESPN ai ritratti FotMob (squadre dei campionati principali).
 Uso: python3 strumenti/aggiorna_foto_giocatori.py"""
 import json,urllib.request,ssl,os,concurrent.futures as cf,time,re,unicodedata,difflib
 ca=os.path.expanduser('~/.ccr/ca-bundle.crt')
@@ -24,14 +24,16 @@ def fm_teams(lid):
 def fm_squad(tid):
     d=get(f'https://www.fotmob.com/api/data/teams?id={tid}'); out=[]
     for g in ((d.get('squad') or {}).get('squad') or []):
-        if g.get('title')=='coach': continue
+        if g.get('title')=='coach':
+            for m in g.get('members',[])[:1]: COACHES[str(m['id'])]=m['name']
+            continue
         for m in g.get('members',[]): out.append((m['id'],m['name'],m.get('shirtNumber')))
     return out
 def espn_teams(s):
     d=get(f'{API}/{s}/teams'); return [(t['team']['id'],t['team']['displayName'],t['team'].get('shortDisplayName','')) for t in d['sports'][0]['leagues'][0]['teams']]
 def espn_roster(s,tid):
     d=get(f'{API}/{s}/teams/{tid}/roster'); return [(a['id'],a.get('fullName') or a.get('displayName'),a.get('jersey'),a.get('lastName','')) for a in d.get('athletes',[])]
-mp={}; stats={}
+mp={}; stats={}; COACHES={}
 def do_team(s,et,ft):
     try: er=espn_roster(s,et[0]); fs=fm_squad(ft)
     except Exception as e: return 0,0
@@ -72,3 +74,24 @@ if len(mp) < 3000: print('Troppo pochi giocatori trovati (',len(mp),'): elenco N
 new={**old,**mp}; added=len(set(new)-set(old)); changed=sum(1 for k in mp if k in old and old[k]!=mp[k])
 json.dump(dict(sorted(new.items())),open(dst,'w'),separators=(',',':'))
 print(f'fm-giocatori.json: {len(new)} giocatori ({added} nuovi, {changed} cambiati)')
+
+# --- allenatori: nuove facce in foto/coach/ID.png ed elenco fm-allenatori.json (nome normalizzato -> id) ---
+base=dst.parent; cdst=base/'fm-allenatori.json'; cdir=base/'foto'/'coach'; cdir.mkdir(parents=True,exist_ok=True)
+cold=json.load(open(cdst)) if cdst.exists() else {}
+cnew=dict(cold); nuovi=0
+for cid,name in COACHES.items():
+    f=cdir/f'{cid}.png'
+    if not f.exists():
+        try:
+            r=urllib.request.Request(f'https://images.fotmob.com/image_resources/playerimages/{cid}.png',headers={'User-Agent':'Mozilla/5.0'})
+            b=urllib.request.urlopen(r,context=ctx,timeout=30).read()
+            if len(b)>2000: f.write_bytes(b)
+        except Exception: pass
+    if f.exists():
+        k=norm(name)
+        if cnew.get(k)!=int(cid): nuovi+=1
+        cnew[k]=int(cid)
+if len(COACHES)>=150:
+    json.dump(dict(sorted(cnew.items())),open(cdst,'w'),separators=(',',':'))
+    print(f'fm-allenatori.json: {len(cnew)} allenatori ({nuovi} nuovi o cambiati)')
+else: print('Allenatori trovati troppo pochi (',len(COACHES),'): elenco allenatori NON aggiornato')
