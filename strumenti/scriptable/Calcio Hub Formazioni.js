@@ -1,4 +1,4 @@
-// Calcio Hub · Formazioni ufficiali — versione 1.2 (1 dicembre 2026)
+// Calcio Hub · Formazioni ufficiali — versione 1.3 (1 dicembre 2026)
 // Stefano Fasolato 🖤💙
 //
 // Cosa fa: quando escono le formazioni ufficiali di una partita delle tue squadre,
@@ -6,7 +6,7 @@
 // Il controllo lo fa il widget di questo script: mettilo sulla Home, nella vista Oggi
 // o sul blocco schermo. Toccando lo script dentro Scriptable si apre il menu delle squadre.
 
-const VERSIONE = "1.2";
+const VERSIONE = "1.3";
 const API = "https://site.api.espn.com/apis/site/v2/sports/soccer";
 const APP = "https://stich130476.github.io/calcio-hub/";
 const KEY = "calciohub.formazioni";
@@ -167,7 +167,10 @@ async function menu(c) {
       const k = await tl.presentSheet(); if (k === -1) continue;
       c.squadre.splice(k, 1); salva(c);
     } else if (azione === "prova") {
-      const n = new Notification(); n.title = "Formazioni ufficiali"; n.subtitle = "Calcio Hub"; n.body = "Inter–Genoa (Coppa Italia) · notifica di prova"; n.openURL = APP;
+      // 1.3: anche la prova apre l'app sulla prossima partita delle tue squadre
+      const pp = await prossime(c), q = pp.find(x => x.stato !== "post") || pp[0];
+      const n = new Notification(); n.title = "Formazioni ufficiali"; n.subtitle = "Calcio Hub";
+      n.body = (q ? `${q.casa}–${q.ospite} (${q.comp})` : "Calcio Hub") + " · notifica di prova"; n.openURL = apri(q);
       await n.schedule();
     } else if (azione === "ora") {
       const ps = await controlla(c);
