@@ -2608,6 +2608,13 @@ let CI_FULL = !!store.get("ciFull"), CI_LAST = null, ciResizeT = null;
 /* coppe con sorteggio a ogni turno: il tabellone cresce man mano (6.11) */
 const CD_CUPS = new Set(["eng.fa", "eng.league_cup", "esp.copa_del_rey", "ger.dfb_pokal", "fra.coupe_de_france", "ned.cup", "por.taca.portugal", "sco.tennents", "sco.cis"]);
 let CD_COL = store.get("cdCol") ?? 4;
+/* Mondiali ed Europei: "Gironi" (classifiche) o "Tabellone" (eliminazione diretta) */
+const NAT_KO = new Set(["fifa.world", "uefa.euro"]);
+let NAT_VIEW = store.get("natView") || "gironi";
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-nat]"); if (!b) return;
+  NAT_VIEW = b.dataset.nat; store.set("natView", NAT_VIEW); viewTab();
+});
 async function ciData(sl){
   const base = `${API}/site/v2/sports/soccer/${sl}/scoreboard`;
   const cur = await getJSON(base, 3600);
@@ -2660,8 +2667,9 @@ function ciNodes(evs, sl, okRd){
 /* coppe a sorteggio: colonna dal numero di incontri del turno (1 finale, 2 semifinali, 4 quarti, 8 ottavi, 16 sedicesimi);
    ogni squadra è collegata alla partita che ha vinto nel turno prima; i turni non ancora sorteggiati restano vuoti */
 function cdTree(evs, sl){
-  const nodes = ciNodes(evs, sl, rd => rd && !/group/i.test(rd));
+  const nodes = ciNodes(evs, sl, rd => rd && !/group|3rd|third/i.test(rd));
   const rds = [...new Set(nodes.map(n => n.rd))].map(rd => ({ rd, n:nodes.filter(x => x.rd === rd) }))
+    .filter(r => r.n.some(x => !ciTbd(x.a) || !ciTbd(x.b)))
     .map(r => Object.assign(r, { d:Math.min(...r.n.map(x => +x.ms[0].date)) })).sort((a, b) => b.d - a.d);
   let prev = -1;
   rds.forEach(r => { r.col = Math.max(prev + 1, Math.ceil(Math.log2(Math.max(1, r.n.length)))); prev = r.col; r.n.forEach(x => x.col = r.col); });
@@ -2777,7 +2785,7 @@ function ciDraw(){
       <div class="ci-h">${ciHead(n, small)}</div>${n.rows.map(r => ciRow(n, r, bw < 112)).join("")}</div>`;
   }).join("");
   const cols = []; for (let c = 0; c <= maxCol; c++){ cols.push([c, -1]); if (two && c) cols.push([c, 1]); }
-  const labels = cols.map(([c, s]) => `<div class="ci-cl" style="left:${xOf({ col:c, side:c ? s : 0 })}px;width:${bw}px">${CI_NAMES[c] || ""}${cd && c < CI_LAST.minCol ? `<span class="ci-ds">Da sorteggiare</span>` : ""}</div>`).join("");
+  const labels = cols.map(([c, s]) => `<div class="ci-cl" style="left:${xOf({ col:c, side:c ? s : 0 })}px;width:${bw}px">${CI_NAMES[c] || ""}${cd && c < CI_LAST.minCol ? `<span class="ci-ds">${CI_LAST.nat ? "Da definire" : "Da sorteggiare"}</span>` : ""}</div>`).join("");
   const W = ncol * colW, Hpx = TOP + H * U + 10;
   const chips = cd ? (CI_LAST.minCol <= 3 && CI_LAST.deep >= 4 ? `<button class="chip press" data-cd="3" aria-current="${CD_COL === 3}">Dagli ottavi</button>
       <button class="chip press" data-cd="4" aria-current="${CD_COL === 4}">Dai sedicesimi</button>` : "")
@@ -2786,7 +2794,7 @@ function ciDraw(){
   host.innerHTML = `${chips ? `<div class="ci-bar"><div class="chips cichips">${chips}</div></div>` : ""}
     <div class="ci-scroll"><div class="ci" style="width:${W}px;height:${Hpx}px">
       <svg class="ci-ln" width="${W}" height="${Hpx}" aria-hidden="true">${lines.join("")}</svg>${labels}${boxes}</div></div>
-    <p class="note">${cd ? "In questa coppa gli accoppiamenti si sorteggiano turno per turno: il tabellone si completa dopo ogni sorteggio. Tocca una partita per aprirla." : two ? "Tocca una partita per aprirla." : "Scorri di lato fino alla finale, o ruota il telefono per vedere le due metà del tabellone affiancate."} Con andata e ritorno il risultato è la somma delle due partite; tra parentesi i rigori.</p>`;
+    <p class="note">${cd && CI_LAST.nat ? "Il tabellone si completa man mano che si giocano le partite. Tocca una partita per aprirla." : cd ? "In questa coppa gli accoppiamenti si sorteggiano turno per turno: il tabellone si completa dopo ogni sorteggio. Tocca una partita per aprirla." : two ? "Tocca una partita per aprirla." : "Scorri di lato fino alla finale, o ruota il telefono per vedere le due metà del tabellone affiancate."} Con andata e ritorno il risultato è la somma delle due partite; tra parentesi i rigori.</p>`;
   const sc = host.querySelector(".ci-scroll"); if (sc) sc.scrollLeft = keepX;
 }
 document.addEventListener("click", e => {
@@ -2807,13 +2815,13 @@ async function viewBracket(L){
   if (S.tab !== "tab" || S.league !== L.s) return;
   stamp(d.at, d.stale);
   const cd = L.s !== CI_SL, t = cd ? cdTree(d.evs, L.s) : ciTree(d.yr, d.evs), root = t && !cd ? t : null;
-  if (!t){ $("#tbl").innerHTML = `<div class="sheet">${emptyBox("Tabellone non ancora disponibile", cd ? "La fonte non ha ancora le partite di questa stagione." : "Il tabellone compare quando sono fissati gli ottavi di finale.")}</div>`; return; }
+  if (!t){ $("#tbl").innerHTML = `<div class="sheet">${emptyBox("Tabellone non ancora disponibile", NAT_KO.has(L.s) ? "Il tabellone compare quando finiscono i gironi." : cd ? "La fonte non ha ancora le partite di questa stagione." : "Il tabellone compare quando sono fissati gli ottavi di finale.")}</div>`; return; }
   if (cd && t.minCol > 4){
     const n = t.roots.length * 2, nx = 2 ** 5;
     $("#tbl").innerHTML = `<div class="sheet">${emptyBox("Il tabellone parte dai sedicesimi", `${esc(L.n)} è ancora ai primi turni: in quello in corso ci sono ${n} squadre. Il tabellone compare quando ne restano ${nx}; intanto le partite sono in Partite.`)}</div>`;
     CI_LAST = null; return;
   }
-  CI_LAST = cd ? Object.assign(t, { sl:L.s }) : { root, yr:d.yr, live:root.live, sl:L.s };
+  CI_LAST = cd ? Object.assign(t, { sl:L.s, nat:NAT_KO.has(L.s) }) : { root, yr:d.yr, live:root.live, sl:L.s };
   ciDraw();
   clearTimeout(refreshTimer);
   if (CI_LAST.live) refreshTimer = setTimeout(() => {
@@ -2828,6 +2836,10 @@ const NAT_TBL = new Set(["uefa.nations", "fifa.world", "uefa.euro"]);
 async function viewTab(){
   const L = BY[S.league] || BY["ita.1"];
   $("#view").innerHTML = header(esc(L.n), L) + `<div id="lastrd"></div><div id="tbl">${skel(6)}</div>`;
+  if (NAT_KO.has(L.s)){
+    $("#lastrd").innerHTML = `<div class="chips cichips" style="margin-bottom:6px"><button class="chip press" data-nat="gironi" aria-current="${NAT_VIEW !== "ko"}">Gironi</button><button class="chip press" data-nat="ko" aria-current="${NAT_VIEW === "ko"}">Tabellone</button></div>`;
+    if (NAT_VIEW === "ko") return viewBracket(L);
+  }
   if (L.s === CI_SL || CD_CUPS.has(L.s)) return viewBracket(L);
   if (!L.cup && !L.euro && L.s !== "ita.3") lastRound(L).then(h => { const b = $("#lastrd"); if (b && h && S.tab === "tab" && S.league === L.s) b.innerHTML = h; }).catch(() => {});
   if (L.cup && !L.tbl){ $("#tbl").innerHTML = `<div class="sheet">${emptyBox("Nessuna classifica", esc(L.n) + " si gioca a eliminazione diretta o senza una tabella unica.")}</div>`; stamp(); return; }
@@ -5271,7 +5283,7 @@ const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione
 const NOVITA = [
   ["6.12", "1 dicembre 2026", ["Colonna delle competizioni riordinata a gruppi: in alto tutti i campionati, poi Coppe europee, Seconde divisioni, Coppe, Supercoppe e Nazionali; in ogni gruppo lo stesso ordine dei paesi (Italia, Inghilterra, Spagna, Germania, Francia, Olanda, Portogallo, Belgio, Scozia, Norvegia).",
     "Nuovi: Liga Portugal tra i campionati e Taça de Portugal tra le Coppe, con il suo tabellone.",
-    "Nazionali: Coppa del Mondo ed Europei prima della Nations League, con i gironi e l'Italia in evidenza.",
+    "Nazionali: Coppa del Mondo ed Europei prima della Nations League, con l'Italia in evidenza: in Classifica \"Gironi\" mostra i gironi dell'edizione, \"Tabellone\" l'eliminazione diretta fino alla finale.",
     "Classifiche di Portogallo e Belgio con le zone colorate: Champions, preliminari europei e retrocessione."]],
   ["6.11", "1 dicembre 2026", ["Tabellone anche per FA Cup, Carabao Cup, Copa del Rey, DFB-Pokal, Coupe de France, KNVB Beker, Scottish Cup e Scottish League Cup: in Classifica, scegliendo la coppa.",
     "In queste coppe gli accoppiamenti si sorteggiano a ogni turno: il tabellone collega i turni già giocati e quello appena sorteggiato, e si completa dopo ogni sorteggio. Si parte dai sedicesimi (o dagli ottavi, a scelta)."]],
