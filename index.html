@@ -1589,6 +1589,47 @@ html[data-theme="light"] .hl.k-sorpresa{--hc:#2f6fc0} html[data-theme="light"] .
 .luside .p .sb{flex:none;font-size:10px;color:var(--mute)}
 .luside .p .sb.in{color:#2fbf71} .luside .p .sb.out{color:#e5484d}
 .luside .p .rl{display:none}
+/* Tabellone della Coppa Italia (6.10) */
+.ci-bar{margin:0 0 4px}
+.cichips .chip{padding:6px 15px;font-size:13.5px}
+.ci-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -16px;padding:0 16px 4px;overscroll-behavior-x:contain}
+.ci-scroll::-webkit-scrollbar{display:none}
+.ci{position:relative}
+.ci-ln{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.ci-ln path{fill:none;stroke:var(--line2);stroke-width:1.6;stroke-linejoin:round}
+.ci-ln path.go{stroke:color-mix(in srgb,var(--fg2) 55%,transparent)}
+.ci-cl{position:absolute;top:2px;font:700 10.5px var(--f-num);letter-spacing:.13em;text-transform:uppercase;color:var(--mute);text-align:center;white-space:nowrap}
+.ci-b{position:absolute;display:flex;flex-direction:column;height:70px;padding:5px 9px 6px;border-radius:13px;background:var(--sheet);border:1px solid var(--line2);
+  box-shadow:0 8px 18px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.ci-h{display:flex;align-items:center;gap:5px;height:15px;font:600 10px var(--f-num);letter-spacing:.03em;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci-h .dot{width:6px;height:6px;border-radius:50%;background:var(--lvt);flex:none}
+.ci-r{display:flex;align-items:center;gap:6px;height:24px;min-width:0}
+.ci-r .crest{width:19px;height:19px}
+.ci-r .crest.ph{font-size:10px}
+.ci-r .n{flex:1;min-width:0;font-size:12.5px;font-weight:600;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci-r .s{flex:none;font:800 14px var(--f-num);font-variant-numeric:tabular-nums;color:var(--fg2)}
+.ci-r .s small{font-size:10.5px;font-weight:700;color:var(--mute);margin-left:2px}
+.ci-r.w .n,.ci-r.w .s{color:var(--fg);font-weight:800}
+.ci-r.l .n,.ci-r.l .s{color:var(--mute)}
+.ci-r.l .crest{opacity:.55}
+.ci-r.fav .n{color:var(--gold)}
+.ci-r.tbd .crest.ph{background:none;border:1.5px dashed var(--line2);box-sizing:border-box}
+.ci-r.tbd .n{height:7px;flex:0 1 62%;border-radius:4px;background:var(--line)}
+.ci-b.sm{padding:5px 7px 6px}
+.ci-b.sm .ci-r{gap:5px}
+.ci-b.sm .ci-r .n{font-size:12px}
+.ci-b.sm .ci-r .s{font-size:13px}
+.ci-b.sm .ci-r .s small{font-size:9.5px;margin-left:1px}
+.ci-cup{flex:none;width:14px;height:14px;color:var(--gold)}
+.ci-cup svg{width:14px;height:14px;display:block}
+.ci-b.lv{border-color:var(--lvt);box-shadow:0 0 0 1px var(--lvt),0 8px 18px rgba(0,0,0,.28)}
+.ci-b.lv .ci-h,.ci-b.lv .ci-r .s{color:var(--lvt)}
+.ci-b.fin{border-color:rgba(243,201,105,.6);background:linear-gradient(160deg,rgba(243,201,105,.18),rgba(255,255,255,.02)),var(--sheet)}
+.ci-b.fin .ci-h{color:var(--gold);font-weight:700}
+html[data-theme="light"] .ci-b{box-shadow:0 6px 16px rgba(30,50,110,.10),0 1px 2px rgba(30,50,110,.06)}
+html[data-theme="light"] .ci-b.fin{background:linear-gradient(160deg,#fff4d6,#fff);border-color:rgba(168,108,0,.45)}
+html[data-theme="light"] .ci-ln path.go{stroke:color-mix(in srgb,var(--fg2) 70%,transparent)}
+@media (hover:hover) and (pointer:fine){ .ci-b.press:hover{border-color:var(--fg2)} }
 </style>
 </head>
 <body>
@@ -2534,10 +2575,210 @@ function card(m, f){
     ${m.venue ? `<div class="foot">${esc(m.venue)}${m.note ? " · " + esc(m.note) : ""}</div>` : ""}</article>`;
 }
 
+/* ---------- Tabellone della Coppa Italia (6.10) ----------
+   Partite di tutta la stagione da ESPN (due richieste: anno di inizio e anno di fine), poi l'albero:
+   dagli ottavi in giù ogni squadra è collegata alla partita che ha vinto nel turno prima;
+   dagli ottavi in su contano le posizioni del tabellone ufficiale (CI_ORDER), così anche le partite
+   ancora "da definire" stanno al posto giusto. In verticale l'albero va da sinistra verso la finale;
+   in orizzontale le due metà sono affiancate con la finale al centro. */
+const CI_SL = "ita.coppa_italia";
+const CI_ROUNDS = ["final", "semifinals", "quarterfinals", "round-of-16", "second-round", "first-round", "preliminary-round"];
+const CI_NAMES = ["Finale", "Semifinali", "Quarti", "Ottavi", "Sedicesimi", "Trentaduesimi", "Preliminare"];
+/* ottavi nell'ordine del tabellone ufficiale (dall'alto in basso, prima la metà sinistra): una squadra per ottavo, id ESPN.
+   Da aggiornare ogni stagione quando escono gli ottavi; senza questo elenco l'ordine si ricava dai quarti. */
+const CI_ORDER = { 2026:["110", "107", "103", "2572", "104", "111", "105", "114"] };
+let CI_FULL = !!store.get("ciFull"), CI_LAST = null, ciResizeT = null;
+async function ciData(){
+  const base = `${API}/site/v2/sports/soccer/${CI_SL}/scoreboard`;
+  const cur = await getJSON(base, 3600);
+  const yr = +((((cur.data.leagues || [])[0] || {}).season || {}).year) || new Date().getFullYear();
+  const ttl = CI_LAST && CI_LAST.live ? 25 : 300;
+  const rs = await Promise.all([yr, yr + 1].map(y => getJSON(`${base}?dates=${y}&limit=300`, ttl)));
+  const evs = rs.flatMap(r => r.data.events || []).filter(e => ((e.season || {}).year) === yr);
+  return { yr, evs, at:Math.min(...rs.map(r => r.at || Date.now())), stale:rs.some(r => r.stale) };
+}
+const ciTbd = t => !t || !t.id || /^tbd\b/i.test(t.full || t.name || "");
+const ciName = (t, tiny) => tiny && t.ab && t.id !== "110" ? t.ab : tiny && t.id === "110" ? "INT" : String(t.name || t.full || "").replace(/^AS\s+/, "").replace(/^Hellas\s+/, "");
+function ciTree(yr, evs){
+  /* 1. partite → incontri (le semifinali uniscono andata e ritorno) */
+  const ms = evs.map(e => {
+    const m = norm(e, CI_SL), cs = (((e.competitions || [])[0]) || {}).competitors || [], w = cs.find(k => k.winner);
+    m.win = w && w.team ? String(w.team.id) : ""; m.rd = (e.season || {}).slug || "";
+    cs.forEach(k => { const t = k.homeAway === "home" ? m.home : m.away; t.ab = ((k.team || {}).abbreviation || "").toUpperCase().slice(0, 3); });
+    m.leg = /1st Leg/i.test(m.note) ? 1 : /2nd Leg/i.test(m.note) ? 2 : 0;
+    return m;
+  }).filter(m => CI_ROUNDS.includes(m.rd)).sort((a, b) => a.date - b.date);
+  const nodes = [];
+  for (const m of ms){
+    if (m.leg === 2){
+      const n = nodes.find(x => x.rd === m.rd && x.ms.length === 1 && x.ms[0].leg === 1 &&
+        (ciTbd(m.home) ? ciTbd(x.ms[0].home) : x.ms[0].home.id === m.away.id && x.ms[0].away.id === m.home.id));
+      if (n){ n.ms.push(m); continue; }
+    }
+    nodes.push({ rd:m.rd, col:CI_ROUNDS.indexOf(m.rd), ms:[m] });
+  }
+  if (!nodes.length) return null;
+  for (const n of nodes){
+    const L = n.ms, last = L[L.length - 1], two = n.rd === "semifinals";
+    n.a = L[0].home; n.b = L[0].away;
+    const on = m => m.state === "in" || m.state === "post";
+    const goals = id => L.reduce((s, m) => !on(m) ? s : s + (+(m.home.id === id ? m.home.score : m.away.id === id ? m.away.score : 0) || 0), 0);
+    n.played = L.some(on);
+    n.sa = n.played && !ciTbd(n.a) ? goals(n.a.id) : null; n.sb = n.played && !ciTbd(n.b) ? goals(n.b.id) : null;
+    const so = id => last.state === "pre" ? null : last.home.id === id ? last.home.so : last.away.id === id ? last.away.so : null;
+    n.pa = so(n.a.id); n.pb = so(n.b.id);
+    n.live = L.some(m => m.state === "in");
+    n.done = L.every(m => m.state === "post") && L.length === (two ? 2 : 1);
+    let w = last.win || "";
+    if (!w && n.done){
+      if (n.sa !== n.sb) w = n.sa > n.sb ? n.a.id : n.b.id;
+      else if (n.pa != null && n.pb != null && n.pa !== n.pb) w = n.pa > n.pb ? n.a.id : n.b.id;
+    }
+    n.w = n.done ? w : "";
+    n.ev = L.find(m => m.state === "in") || [...L].reverse().find(m => m.state === "post") || L[0];
+  }
+  /* 2. dagli ottavi in giù: la partita vinta da ogni squadra nel turno più vicino */
+  const byWin = (id, col) => nodes.filter(x => x.col > col && x.w && x.w === id).sort((a, b) => a.col - b.col)[0] || null;
+  const down = n => {
+    n.rows = [n.a, n.b].map(t => ({ t:ciTbd(t) ? null : t, kid:ciTbd(t) ? null : byWin(t.id, n.col) }));
+    n.rows.forEach(r => r.kid && down(r.kid));
+  };
+  const R = rd => nodes.filter(x => x.rd === rd);
+  const r16 = R("round-of-16");
+  if (!r16.length) return null;
+  r16.forEach(down);
+  /* 3. posizione degli ottavi nel tabellone */
+  let order = (CI_ORDER[yr] || []).map(id => r16.find(n => n.a.id === id || n.b.id === id)).filter(Boolean);
+  if (order.length < r16.length){
+    order = [];
+    const dfs = n => { if (!n) return; if (n.rd === "round-of-16"){ if (!order.includes(n)) order.push(n); return; }
+      [n.a, n.b].forEach(t => { if (!ciTbd(t)) dfs(byWin(t.id, n.col)); }); };
+    [...R("final"), ...R("semifinals"), ...R("quarterfinals")].forEach(dfs);
+    r16.slice().sort((a, b) => a.ms[0].date - b.ms[0].date).forEach(n => { if (!order.includes(n)) order.push(n); });
+  }
+  /* 4. dagli ottavi in su, a coppie */
+  const used = new Set();
+  const teamOf = k => k && k.w ? (k.a.id === k.w ? k.a : k.b) : null;
+  const up = (lower, rd) => {
+    const pool = R(rd).sort((a, b) => a.ms[0].date - b.ms[0].date), out = [];
+    for (let i = 0; i < lower.length; i += 2){
+      const kids = [lower[i], lower[i + 1]];
+      const has = x => kids.some(k => k && k.w && (x.a.id === k.w || x.b.id === k.w));
+      let n = pool.find(x => !used.has(x) && has(x)) || pool.find(x => !used.has(x) && ciTbd(x.a) && ciTbd(x.b));
+      if (n) used.add(n); else n = { rd, col:CI_ROUNDS.indexOf(rd), ms:[], a:null, b:null, ghost:true };
+      const known = n.ghost ? [] : [n.a, n.b].filter(t => !ciTbd(t));
+      n.rows = kids.map(k => ({ t:k && k.w ? (known.find(t => t.id === k.w) || teamOf(k)) : null, kid:k || null }));
+      known.forEach(t => { if (!n.rows.some(r => r.t && r.t.id === t.id)){ const r = n.rows.find(r => !r.t); if (r) r.t = t; } });
+      out.push(n);
+    }
+    return out;
+  };
+  const qf = up(order, "quarterfinals"), sf = up(qf, "semifinals"), fin = up(sf, "final")[0];
+  fin.live = nodes.some(n => n.live);
+  return fin;
+}
+/* intestazione del riquadro: data, ora, andata/ritorno o minuto */
+function ciHead(n, small){
+  const d = x => fmt(x, { day:"numeric", month:"short" }).replace(".", "");
+  if (n.ghost || !n.ms.length) return n.col === 0 ? "Finale" : "Da giocare";
+  if (n.live) return `<span class="dot"></span>${esc(statusIt(n.ev))}`;
+  if (n.ms.length === 2) return small ? `${esc(d(n.ms[0].date))} · ${esc(d(n.ms[1].date))}` : `And. ${esc(d(n.ms[0].date))} · Rit. ${esc(d(n.ms[1].date))}`;
+  const m = n.ms[0], pre = m.state === "pre" || m.state === "ppd";
+  if (m.state === "ppd") return "Rinviata";
+  const s = pre ? `${small ? "" : fmt(m.date, { weekday:"short" }).replace(".", "") + " "}${d(m.date)} · ${timeOf(m.date)}` : d(m.date);
+  return esc(n.col === 0 && !(small && pre) ? `Finale · ${s}` : s);
+}
+function ciRow(n, r, tiny){
+  if (!r.t) return `<div class="ci-r tbd"><span class="crest ph"></span><span class="n"></span><span class="s"></span></div>`;
+  const t = r.t, isA = n.a && t.id === n.a.id, isB = n.b && t.id === n.b.id;
+  const s = isA ? n.sa : isB ? n.sb : null, p = isA ? n.pa : isB ? n.pb : null;
+  const cls = n.w ? (n.w === t.id ? " w" : " l") : "";
+  const cup = n.col === 0 && n.w === t.id ? `<span class="ci-cup">${TROPHY}</span>` : "";
+  return `<div class="ci-r${cls}${isFavId(t.id) ? " fav" : ""}">${crest(t.logo, t.name)}<span class="n">${esc(ciName(t, tiny))}</span>${cup}<span class="s">${s ?? ""}${p != null ? `<small>(${esc(p)})</small>` : ""}</span></div>`;
+}
+function ciDraw(){
+  const host = $("#tbl"); if (!host || !CI_LAST) return;
+  const old = host.querySelector(".ci-scroll"), keepX = old ? old.scrollLeft : 0;
+  const root = CI_LAST.root, vw = host.clientWidth || 360;
+  const two = window.innerWidth > window.innerHeight && vw >= 620;
+  const maxCol = CI_FULL ? 6 : 3, ncol = two ? 2 * maxCol + 1 : maxCol + 1;
+  const colW = Math.max(two ? 112 : 160, Math.min(two ? 176 : 186, Math.floor(vw / ncol)));
+  const gap = colW < 140 ? 14 : 24, bw = colW - gap, U = 82, BH = 70, TOP = 30, small = bw < 140;
+  const shown = k => !!k && k.col <= maxCol;
+  const ht = n => n.rows.reduce((s, r) => s + (shown(r.kid) ? ht(r.kid) : .5), 0);
+  const place = (n, top, side) => {
+    let y = top; const an = []; n.side = side;
+    n.rows.forEach(r => { if (shown(r.kid)){ const h = ht(r.kid); place(r.kid, y, side); an.push(r.kid.cy); y += h; } else { an.push(y + .25); y += .5; } });
+    n.cy = (an[0] + an[1]) / 2;
+  };
+  let H;
+  if (two){
+    const Lh = root.rows[0].kid, Rh = root.rows[1].kid, hl = ht(Lh), hr = ht(Rh);
+    H = Math.max(hl, hr);
+    place(Lh, (H - hl) / 2, -1); place(Rh, (H - hr) / 2, 1);
+    root.side = 0; root.cy = (Lh.cy + Rh.cy) / 2;
+  } else { H = ht(root); place(root, 0, -1); }
+  const xOf = n => (two ? (n.side < 0 ? maxCol - n.col : n.side > 0 ? maxCol + n.col : maxCol) : maxCol - n.col) * colW + gap / 2;
+  const yOf = n => TOP + n.cy * U - BH / 2;
+  const list = []; const walk = n => { list.push(n); n.rows.forEach(r => shown(r.kid) && walk(r.kid)); }; walk(root);
+  /* linee: dal riquadro del turno prima alla riga della squadra che è passata */
+  const lines = [];
+  for (const n of list) n.rows.forEach((r, i) => {
+    if (!shown(r.kid)) return;
+    const k = r.kid, ry = yOf(n) + 18 + 11 + i * 24, ky = TOP + k.cy * U;
+    const right = two && (n.side > 0 || (n.side === 0 && i === 1));
+    const x1 = right ? xOf(n) + bw : xOf(n), x2 = right ? xOf(k) : xOf(k) + bw, xm = (x1 + x2) / 2;
+    lines.push(`<path class="${k.w ? "go" : ""}" d="M${x2} ${ky}H${xm}V${ry}H${x1}"/>`);
+  });
+  const boxes = list.map(n => {
+    const ev = n.ev && !n.ghost && !(ciTbd(n.a) && ciTbd(n.b)) ? ` data-ev="${esc(n.ev.id)}" data-sl="${CI_SL}" role="button"` : "";
+    return `<div class="ci-b${small ? " sm" : ""}${n.live ? " lv" : ""}${n.col === 0 ? " fin" : ""}${ev ? " press" : ""}" style="left:${xOf(n)}px;top:${yOf(n)}px;width:${bw}px"${ev}>
+      <div class="ci-h">${ciHead(n, small)}</div>${n.rows.map(r => ciRow(n, r, bw < 112)).join("")}</div>`;
+  }).join("");
+  const cols = []; for (let c = 0; c <= maxCol; c++){ cols.push([c, -1]); if (two && c) cols.push([c, 1]); }
+  const labels = cols.map(([c, s]) => `<div class="ci-cl" style="left:${xOf({ col:c, side:c ? s : 0 })}px;width:${bw}px">${CI_NAMES[c]}</div>`).join("");
+  const W = ncol * colW, Hpx = TOP + H * U + 10;
+  host.innerHTML = `<div class="ci-bar"><div class="chips cichips">
+      <button class="chip press" data-ci="0" aria-current="${!CI_FULL}">Dagli ottavi</button>
+      <button class="chip press" data-ci="1" aria-current="${CI_FULL}">Tutti i turni</button></div></div>
+    <div class="ci-scroll"><div class="ci" style="width:${W}px;height:${Hpx}px">
+      <svg class="ci-ln" width="${W}" height="${Hpx}" aria-hidden="true">${lines.join("")}</svg>${labels}${boxes}</div></div>
+    <p class="note">${two ? "Tocca una partita per aprirla." : "Scorri di lato fino alla finale, o ruota il telefono per vedere le due metà del tabellone affiancate."} In semifinale il risultato è la somma di andata e ritorno; tra parentesi i rigori.</p>`;
+  const sc = host.querySelector(".ci-scroll"); if (sc) sc.scrollLeft = keepX;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-ci]"); if (!b) return;
+  CI_FULL = b.dataset.ci === "1"; store.set("ciFull", CI_FULL);
+  const sc = $(".ci-scroll"); if (sc) sc.scrollLeft = 0;
+  ciDraw();
+});
+window.addEventListener("resize", () => {
+  clearTimeout(ciResizeT);
+  ciResizeT = setTimeout(() => { if (S.tab === "tab" && S.league === CI_SL && CI_LAST && !openEv) ciDraw(); }, 200);
+});
+async function viewBracket(L){
+  let d;
+  try { d = await ciData(); }
+  catch { if (S.tab === "tab" && S.league === L.s){ $("#tbl").innerHTML = `<div class="sheet">${emptyBox("Tabellone non raggiungibile", "Controlla la connessione e riprova.", true)}</div>`; stamp(); } return; }
+  if (S.tab !== "tab" || S.league !== L.s) return;
+  stamp(d.at, d.stale);
+  const root = ciTree(d.yr, d.evs);
+  if (!root){ $("#tbl").innerHTML = `<div class="sheet">${emptyBox("Tabellone non ancora disponibile", "Il tabellone compare quando sono fissati gli ottavi di finale.")}</div>`; return; }
+  CI_LAST = { root, yr:d.yr, live:root.live };
+  ciDraw();
+  clearTimeout(refreshTimer);
+  if (root.live) refreshTimer = setTimeout(() => {
+    if (S.tab !== "tab" || openEv || S.league !== L.s) return;
+    const mn = $("#main"), y = mn ? mn.scrollTop : 0;
+    viewBracket(L).then(() => { if (mn) mn.scrollTop = y; });
+  }, 30000);
+}
+
 /* ---------- CLASSIFICA ---------- */
 async function viewTab(){
   const L = BY[S.league] || BY["ita.1"];
   $("#view").innerHTML = header(esc(L.n), L) + `<div id="lastrd"></div><div id="tbl">${skel(6)}</div>`;
+  if (L.s === CI_SL) return viewBracket(L);
   if (!L.cup && !L.euro && L.s !== "ita.3") lastRound(L).then(h => { const b = $("#lastrd"); if (b && h && S.tab === "tab" && S.league === L.s) b.innerHTML = h; }).catch(() => {});
   if (L.cup && !L.tbl){ $("#tbl").innerHTML = `<div class="sheet">${emptyBox("Nessuna classifica", esc(L.n) + " si gioca a eliminazione diretta o senza una tabella unica.")}</div>`; stamp(); return; }
   let r;
@@ -4974,10 +5215,13 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.9.14", APP_DATE = "30 novembre 2026";
+const APP_VER = "6.10", APP_DATE = "1 dicembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
+  ["6.10", "1 dicembre 2026", ["Tabellone della Coppa Italia: in Classifica, scegliendo Coppa Italia, c'è il tabellone con tutte le partite collegate fino alla finale, i risultati (in semifinale la somma di andata e ritorno, tra parentesi i rigori) e le partite in corso aggiornate da sole.",
+    "In verticale il tabellone va da sinistra verso la finale e si scorre di lato; in orizzontale e su iPad le due metà sono affiancate con la finale al centro.",
+    "\"Dagli ottavi\" mostra la parte finale; \"Tutti i turni\" aggiunge sedicesimi, trentaduesimi e turno preliminare. Tocca una partita per aprirla."]],
   ["6.9", "30 novembre 2026", ["Modalità tabellone: nella scheda di una partita in corso o finita, il tasto \"Tabellone\" mostra il risultato a tutto schermo come allo stadio, con i marcatori; durante la partita si aggiorna da solo.",
     "Nelle Mie, in \"Per orario\", il calendario delle prossime cinque settimane con gli stemmi delle tue squadre nei giorni di partita (tocca un giorno per andarci).",
     "Versione per computer: su schermi larghi con il mouse le partite stanno su due colonne, righe e pulsanti reagiscono al passaggio del mouse, e ci sono i tasti rapidi (frecce per cambiare giorno, R per aggiornare, 1–5 per le sezioni). Su iPhone e iPad non cambia nulla.",
