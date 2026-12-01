@@ -1207,6 +1207,19 @@ html[data-theme="light"] .wl-b .wl-go{background:linear-gradient(180deg,#2f6bff,
 .lf-p{flex:1;min-height:0;width:100%;display:flex;justify-content:center;align-items:flex-start}
 .lf-p .pitch{margin:4px 0 0;height:100%;width:auto;max-width:100%;aspect-ratio:68/128}
 .lf-f{font:700 10px var(--f-num);letter-spacing:.16em;text-transform:uppercase;color:var(--mute);opacity:.7;padding-top:4px}
+/* 6.14: campo più largo e più arioso nell'istantanea */
+.lf-p .pitch{aspect-ratio:76/128}
+.lufs .pwrap{margin:2px 0 4px}
+.lufs .ptm{padding:4px 14px}
+.lufs .ptm b{font-size:15.5px}.lufs .ptm span{font-size:14.5px}
+.lufs .pwrap .pitch{margin:0 2px;border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.lufs .pitch .pl{--hsz:40px;width:86px;margin-left:-43px}
+.lufs .pitch.dense .pl{--hsz:36px}
+.lufs .pwrap .pitch .pl b{font-size:11.5px;max-width:86px}
+html[data-theme="light"] .lufs .pwrap .pitch{box-shadow:0 12px 28px rgba(20,40,80,.18)}
+.pwrap .pitch .pl.w5 b{font-size:11px}
+.lufs .pwrap .pitch .pl.w5{width:80px;margin-left:-40px}
+.lufs .pwrap .pitch .pl.w5 b{font-size:10.5px;max-width:80px}
 
 /* Campo stile "verde chiaro" (6.0): erba a strisce diagonali, foto su fondo bianco, nomi leggibili, eventi sui giocatori */
 .pwrap{margin:6px 0 10px}
@@ -3896,7 +3909,7 @@ function onePitchHtml(rr, t, slug){
   const html = L.map((ln, k) => {
     const y = 88 - k * (76 / (L.length - 1));
     return ln.map((p, j) => { const x = 5 + (j + 0.5) * 100 / ln.length * 0.9, a = p.athlete || {};
-      return `<div class="pl" style="left:${x}%;top:${y}%;--plc:${col}"${luData(a, p, t, slug)} role="button"><span class="hw">${pitchFace(a)}</span><b><em>${esc(p.jersey || "")}</em>${esc(surname(a))}</b><small class="xn">${p._n}</small></div>`; }).join("");
+      return `<div class="pl${w5 ? " w5" : ""}" style="left:${x}%;top:${y}%;--plc:${col}"${luData(a, p, t, slug)} role="button"><span class="hw">${pitchFace(a)}</span><b><em>${esc(p.jersey || "")}</em>${esc(surname(a))}</b><small class="xn">${p._n}</small></div>`; }).join("");
   }).join("");
   return `<div class="pitch one"><div class="ln half"></div><div class="ln box b"></div><div class="ln sbox b"></div><div class="ln cc one"></div>
     <div class="tl t">${crest(t.logo, t.name)}${esc(rr.formation || "")}</div>${html}</div>`;
@@ -4360,7 +4373,7 @@ function pitchHtml(rH, rA, m){
     if (w.length > 1 && /\./.test(w[0])) return w.slice(1).join(" ");
     if (a.lastName && dn.toLowerCase().endsWith(a.lastName.toLowerCase())) return a.lastName;
     const d = dn.split(" "); return d.length > 1 ? d.slice(1).join(" ") : dn; };
-  const one = (p, x, y, col, t) => {
+  const one = (p, x, y, col, t, w5) => {
     const a = p.athlete || {}, e = EV.get(a) || {};
     const goals = (e.g ? `<span class="pv pg">${BALL}${e.g > 1 ? `<i>×${e.g}</i>` : ""}</span>` : "") + (e.og ? `<span class="pv pog">${BALL}<i>AG</i></span>` : "");
     const card = e.rc ? `<span class="pv pc r"></span>` : e.yc ? `<span class="pv pc y"></span>` : "";
@@ -4374,8 +4387,8 @@ function pitchHtml(rH, rA, m){
   const col = t => t.color && /^[0-9a-f]{6}$/i.test(t.color) && !/^(ffffff|000000)$/i.test(t.color) ? "#" + t.color + "aa" : "rgba(255,255,255,.18)";
   // casa in alto (attacca verso il basso, sinistra/destra specchiate), ospiti in basso: come FotMob, Sofascore e le app più diffuse
   const half = (L, bottom, c, t) => L.map((ln, k) => {
-    const y = bottom ? 92 - k * (38 / (L.length - 1)) : 5 + k * (38 / (L.length - 1));
-    return ln.map((p, j) => { let x = (j + 0.5) * 100 / ln.length; if (!bottom) x = 100 - x; x = 5 + x * 0.9; return one(p, x, y, c, t); }).join("");
+    const y = bottom ? 94 - k * (38 / (L.length - 1)) : 6 + k * (38 / (L.length - 1));     // 6.14: metà simmetriche rispetto al centrocampo
+    return ln.map((p, j) => { let x = (j + 0.5) * 100 / ln.length; if (!bottom) x = 100 - x; x = 3 + x * 0.94; return one(p, x, y, c, t, ln.length >= 5); }).join("");
   }).join("");
   const trow = (t, rr, c) => `<div class="ptm ${c}">${crest(t.logo, t.name)}<b>${esc(t.name)}</b>${rr.formation ? `<span>• ${esc(rr.formation)}</span>` : ""}<span class="pcoach" data-ct="${esc(String(t.id || ""))}" hidden></span></div>`;
   return `<div class="pwrap">${trow(m.home, rH, "top")}<div class="pitch${Math.max(LH.length, LA.length) > 5 ? " dense" : ""}">
@@ -5290,10 +5303,11 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.13", APP_DATE = "1 dicembre 2026";
+const APP_VER = "6.14", APP_DATE = "1 dicembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
+  ["6.14", "1 dicembre 2026", ["Formazioni a schermo intero più belle per l'istantanea: campo più largo, giocatori più distanziati, nomi che non si sovrappongono e le due metà simmetriche rispetto al centrocampo."]],
   ["6.13", "1 dicembre 2026", ["Toccando la notifica delle formazioni ufficiali si apre direttamente la scheda della partita, con le formazioni.",
     "Corretto: prima della partita tutti i giocatori in campo comparivano con il simbolo della sostituzione (la fonte dei dati ha cambiato il modo di segnalarle)."]],
   ["6.12", "1 dicembre 2026", ["Colonna delle competizioni riordinata a gruppi: in alto tutti i campionati, poi Coppe europee, Seconde divisioni, Coppe, Supercoppe e Nazionali; in ogni gruppo lo stesso ordine dei paesi (Italia, Inghilterra, Spagna, Germania, Francia, Olanda, Portogallo, Belgio, Scozia, Norvegia).",
