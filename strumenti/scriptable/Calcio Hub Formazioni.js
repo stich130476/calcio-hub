@@ -1,4 +1,4 @@
-// Calcio Hub · Formazioni ufficiali — versione 1.0 (30 novembre 2026)
+// Calcio Hub · Formazioni ufficiali — versione 1.2 (1 dicembre 2026)
 // Stefano Fasolato 🖤💙
 //
 // Cosa fa: quando escono le formazioni ufficiali di una partita delle tue squadre,
@@ -6,7 +6,7 @@
 // Il controllo lo fa il widget di questo script: mettilo sulla Home, nella vista Oggi
 // o sul blocco schermo. Toccando lo script dentro Scriptable si apre il menu delle squadre.
 
-const VERSIONE = "1.0";
+const VERSIONE = "1.2";
 const API = "https://site.api.espn.com/apis/site/v2/sports/soccer";
 const APP = "https://stich130476.github.io/calcio-hub/";
 const KEY = "calciohub.formazioni";
@@ -41,6 +41,8 @@ async function json(url) {
   const r = new Request(url); r.timeoutInterval = 8;
   try { return await r.loadJSON(); } catch (e) { return null; }
 }
+// apre Calcio Hub (script CalcioHub di Scriptable) sulla scheda della partita
+const apri = p => p ? `scriptable:///run/CalcioHub?sl=${encodeURIComponent(p.sl)}&ev=${encodeURIComponent(p.id)}` : "scriptable:///run/CalcioHub";
 const giorno = d => d.toISOString().slice(0, 10).replace(/-/g, "");
 
 // Partite delle prossime ore per le squadre scelte
@@ -74,17 +76,21 @@ async function prossime(c) {
 // Controllo: formazioni uscite per le partite che iniziano entro 2 ore
 async function controlla(c) {
   const ps = await prossime(c), ora = Date.now();
+  const mie = new Set(c.squadre.map(s => String(s.id)));
   for (const p of ps) {
     const manca = p.data - ora;
     if (p.stato !== "pre" || manca > 2 * 3600e3 || manca < -15 * 60e3 || c.avvisate[p.id]) continue;
     const j = await json(`${API}/${p.sl}/summary?event=${p.id}`);
-    const pronte = ((j && j.rosters) || []).filter(r => (r.roster || []).some(x => x.starter)).length === 2;
-    if (!pronte) continue;
+    // 1.1: basta la formazione della tua squadra (la fonte a volte pubblica l'avversaria più tardi)
+    const uscite = ((j && j.rosters) || []).filter(r => (r.roster || []).some(x => x.starter));
+    const mia = uscite.find(r => mie.has(String((r.team || {}).id)));
+    if (uscite.length < 2 && !mia) continue;
     const n = new Notification();
     n.title = "Formazioni ufficiali";
-    n.body = `${p.casa}–${p.ospite} (${p.comp})`;
+    n.body = uscite.length === 2 ? `${p.casa}–${p.ospite} (${p.comp})`
+      : `${p.casa}–${p.ospite} (${p.comp}) · uscita la formazione ${nome(((mia.team || {}).shortDisplayName) || ((mia.team || {}).displayName))}`;
     n.subtitle = "Calcio Hub";
-    n.openURL = APP;
+    n.openURL = apri(p);                       // 1.2: apre Calcio Hub direttamente sulla partita
     n.threadIdentifier = "calciohub-formazioni";
     await n.schedule();
     c.avvisate[p.id] = ora;
@@ -118,7 +124,7 @@ function widget(ps, c) {
       const t = w.addText("Nessuna partita oggi o domani"); t.font = Font.systemFont(13); t.textColor = Color.white();
     }
   }
-  w.url = APP;
+  w.url = apri(p);
   // Vicino alla partita il widget chiede a iOS di aggiornarsi spesso (ogni 5 minuti); altrimenti ogni ora
   const vicina = ps.some(x => x.stato === "pre" && x.data - Date.now() < 2.5 * 3600e3 && !c.avvisate[x.id]);
   w.refreshAfterDate = new Date(Date.now() + (vicina ? 5 : 60) * 60e3);

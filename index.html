@@ -3255,6 +3255,17 @@ function removeSheet(id){
   if (!document.querySelector(".ov")) document.body.classList.remove("lock");
 }
 const closeMatch = () => removeSheet("ov");
+/* Apertura diretta di una partita (6.13): dalla notifica delle formazioni, tramite CalcioHub in Scriptable
+   (apriPartita) o con un collegamento #partita=<campionato>/<id> */
+function apriPartita(sl, id){
+  sl = String(sl || ""); id = String(id || "");
+  if (!/^[a-z0-9_.]+$/i.test(sl) || !/^\d+$/.test(id)) return;
+  setTimeout(() => openMatch(sl, id), 1200);
+}
+(() => {
+  const m = decodeURIComponent(location.hash || "").match(/partita=([a-z0-9_.]+)\/(\d+)/i);
+  if (m){ try { history.replaceState(null, "", location.pathname + location.search); } catch {} apriPartita(m[1], m[2]); }
+})();
 async function openMatch(slug, id, again){
   if (!again){ makeSheet("ov", 40, "Dettagli partita"); openEv = id; rkOpenId = null; rkStep = 0; }
   let r;
@@ -5277,10 +5288,11 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.12", APP_DATE = "1 dicembre 2026";
+const APP_VER = "6.13", APP_DATE = "1 dicembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
+  ["6.13", "1 dicembre 2026", ["Toccando la notifica delle formazioni ufficiali si apre direttamente la scheda della partita, con le formazioni."]],
   ["6.12", "1 dicembre 2026", ["Colonna delle competizioni riordinata a gruppi: in alto tutti i campionati, poi Coppe europee, Seconde divisioni, Coppe, Supercoppe e Nazionali; in ogni gruppo lo stesso ordine dei paesi (Italia, Inghilterra, Spagna, Germania, Francia, Olanda, Portogallo, Belgio, Scozia, Norvegia).",
     "Nuovi: Liga Portugal tra i campionati e Taça de Portugal tra le Coppe, con il suo tabellone.",
     "Nazionali: Coppa del Mondo ed Europei prima della Nations League, con l'Italia in evidenza: in Classifica \"Gironi\" mostra i gironi dell'edizione, \"Tabellone\" l'eliminazione diretta fino alla finale.",
