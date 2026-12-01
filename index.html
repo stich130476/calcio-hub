@@ -3255,6 +3255,8 @@ function removeSheet(id){
   if (!document.querySelector(".ov")) document.body.classList.remove("lock");
 }
 const closeMatch = () => removeSheet("ov");
+/* sostituzioni (6.13): ESPN ora manda subbedIn/subbedOut come { didSub:false } anche per chi non è stato sostituito */
+const didSub = v => v === true || !!(v && typeof v === "object" && v.didSub === true);
 /* Apertura diretta di una partita (6.13): dalla notifica delle formazioni, tramite CalcioHub in Scriptable
    (apriPartita) o con un collegamento #partita=<campionato>/<id> */
 function apriPartita(sl, id){
@@ -3395,7 +3397,7 @@ async function openMatch(slug, id, again){
       const list = (rr.roster || []).filter(p => !!p.starter === starters);
       return list.map(p => {
         const a = p.athlete || {};
-        const sb = p.subbedOut ? `<span class="sb out">▼</span>` : p.subbedIn ? `<span class="sb in">▲</span>` : "";
+        const sb = didSub(p.subbedOut) ? `<span class="sb out">▼</span>` : didSub(p.subbedIn) ? `<span class="sb in">▲</span>` : "";
         const rl = starters ? "" : (() => { const r = roleOf((p.position || {}).abbreviation) || ROLES.get(String(a.id)) || ""; return `<i class="rl ${r}" data-rl="${r}">${r}</i>`; })();
         return `<div class="p"${luData(a, p, t, slug)} role="button">${rl}<em>${esc(p.jersey || "")}</em><span>${esc(a.displayName || a.shortName || "")}</span>${sb}</div>`;
       }).join("");
@@ -4268,7 +4270,7 @@ async function playerLast(p){
         const { data } = await getJSON(`${API}/site/v2/sports/soccer/${m.slug}/summary?event=${m.id}`, 86400, true);
         let me = null;
         (data.rosters || []).forEach(r => (r.roster || []).forEach(x => { if (x.athlete && String(x.athlete.id) === String(p.id)) me = x; }));
-        if (!me || !(me.starter || me.subbedIn)) return null;
+        if (!me || !(me.starter || didSub(me.subbedIn))) return null;
         let g = 0, a = 0, yc = 0, rc = 0;
         (data.keyEvents || []).forEach(k => {
           const t = ((k.type && (k.type.type || k.type.text)) || "").toLowerCase(), pp = (k.participants || []).map(x => x.athlete && String(x.athlete.id));
@@ -4362,7 +4364,7 @@ function pitchHtml(rH, rA, m){
     const a = p.athlete || {}, e = EV.get(a) || {};
     const goals = (e.g ? `<span class="pv pg">${BALL}${e.g > 1 ? `<i>×${e.g}</i>` : ""}</span>` : "") + (e.og ? `<span class="pv pog">${BALL}<i>AG</i></span>` : "");
     const card = e.rc ? `<span class="pv pc r"></span>` : e.yc ? `<span class="pv pc y"></span>` : "";
-    const out = e.out || p.subbedOut ? `<span class="pv po">${e.out ? `<i>${esc(e.out)}</i>` : ""}${SWAP_IC}</span>` : "";
+    const out = e.out || didSub(p.subbedOut) ? `<span class="pv po">${e.out ? `<i>${esc(e.out)}</i>` : ""}${SWAP_IC}</span>` : "";
     const cap = p.captain || (a.captain === true) ? `<span class="cap">C</span>` : "";
     const kc = clubColors(t) || ["#5a6a89", "#ffffff"], k1 = kc[0];
     const lum = h => { const n = parseInt(String(h).replace("#", "").slice(0, 6), 16) || 0; return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; };
@@ -5292,7 +5294,8 @@ const APP_VER = "6.13", APP_DATE = "1 dicembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
-  ["6.13", "1 dicembre 2026", ["Toccando la notifica delle formazioni ufficiali si apre direttamente la scheda della partita, con le formazioni."]],
+  ["6.13", "1 dicembre 2026", ["Toccando la notifica delle formazioni ufficiali si apre direttamente la scheda della partita, con le formazioni.",
+    "Corretto: prima della partita tutti i giocatori in campo comparivano con il simbolo della sostituzione (la fonte dei dati ha cambiato il modo di segnalarle)."]],
   ["6.12", "1 dicembre 2026", ["Colonna delle competizioni riordinata a gruppi: in alto tutti i campionati, poi Coppe europee, Seconde divisioni, Coppe, Supercoppe e Nazionali; in ogni gruppo lo stesso ordine dei paesi (Italia, Inghilterra, Spagna, Germania, Francia, Olanda, Portogallo, Belgio, Scozia, Norvegia).",
     "Nuovi: Liga Portugal tra i campionati e Taça de Portugal tra le Coppe, con il suo tabellone.",
     "Nazionali: Coppa del Mondo ed Europei prima della Nations League, con l'Italia in evidenza: in Classifica \"Gironi\" mostra i gironi dell'edizione, \"Tabellone\" l'eliminazione diretta fino alla finale.",
