@@ -2717,7 +2717,7 @@ function ciRow(n, r, tiny){
   const s = isA ? n.sa : isB ? n.sb : null, p = isA ? n.pa : isB ? n.pb : null;
   const cls = n.w ? (n.w === t.id ? " w" : " l") : "";
   const cup = n.col === 0 && n.w === t.id ? `<span class="ci-cup">${TROPHY}</span>` : "";
-  return `<div class="ci-r${cls}${isFavId(t.id) ? " fav" : ""}">${crest(t.logo, t.name)}<span class="n">${esc(ciName(t, tiny))}</span>${cup}<span class="s">${s ?? ""}${p != null ? `<small>(${esc(p)})</small>` : ""}</span></div>`;
+  return `<div class="ci-r${cls}${isFavId(t.id) || FAVS.some(f => !f.id && f.re.test(t.full || t.name || "")) ? " fav" : ""}">${crest(t.logo, t.name)}<span class="n">${esc(ciName(t, tiny))}</span>${cup}<span class="s">${s ?? ""}${p != null ? `<small>(${esc(p)})</small>` : ""}</span></div>`;
 }
 function ciDraw(){
   const host = $("#tbl"); if (!host || !CI_LAST) return;
@@ -2792,6 +2792,11 @@ async function viewBracket(L){
   stamp(d.at, d.stale);
   const cd = L.s !== CI_SL, t = cd ? cdTree(d.evs, L.s) : ciTree(d.yr, d.evs), root = t && !cd ? t : null;
   if (!t){ $("#tbl").innerHTML = `<div class="sheet">${emptyBox("Tabellone non ancora disponibile", cd ? "La fonte non ha ancora le partite di questa stagione." : "Il tabellone compare quando sono fissati gli ottavi di finale.")}</div>`; return; }
+  if (cd && t.minCol > 4){
+    const n = t.roots.length * 2, nx = 2 ** 5;
+    $("#tbl").innerHTML = `<div class="sheet">${emptyBox("Il tabellone parte dai sedicesimi", `${esc(L.n)} è ancora ai primi turni: in quello in corso ci sono ${n} squadre. Il tabellone compare quando ne restano ${nx}; intanto le partite sono in Partite.`)}</div>`;
+    CI_LAST = null; return;
+  }
   CI_LAST = cd ? Object.assign(t, { sl:L.s }) : { root, yr:d.yr, live:root.live, sl:L.s };
   ciDraw();
   clearTimeout(refreshTimer);
