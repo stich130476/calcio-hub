@@ -1774,6 +1774,8 @@ const LEAGUES = [
   { s:"esp.2", n:"LaLiga 2", c:"#ff6b5b", sec:true },
   { s:"ger.2", n:"2. Bundesliga", c:"#e0473f", sec:true },
   { s:"fra.2", n:"Ligue 2", c:"#3fa9f5", sec:true },
+  { s:"fifa.world", sh:"Mondiali", n:"Coppa del Mondo", c:"#8a1538", cup:true, tbl:true },
+  { s:"uefa.euro", sh:"Europei", n:"Europei", c:"#143cdb", cup:true, tbl:true },
   { s:"uefa.nations", sh:"Nations League", n:"Nations League", c:"#2f5bff", cup:true, tbl:true },
   { s:"eng.fa", n:"FA Cup", c:"#d0021b", cup:true, dom:true },
   { s:"eng.league_cup", n:"Carabao Cup", c:"#00a651", cup:true, dom:true },
@@ -1800,6 +1802,9 @@ const ZONES = {
   "fra.1": [[1,3,"cl"],[4,4,"clq"],[5,5,"el"],[6,6,"conf"],[16,16,"pout"],[17,18,"rel"]],
   "ned.1": [[1,2,"cl"],[3,3,"clq"],[16,16,"pout"],[17,18,"rel"]],
   "nor.1": [[1,1,"clq"],[14,14,"pout"],[15,16,"rel"]],
+  /* Portogallo e Belgio 2026/27 (posti europei 2027/28), verificati il 1/12/2026: da ricontrollare ogni luglio */
+  "por.1": [[1,2,"cl"],[3,3,"clq"],[4,4,"elq"],[5,5,"confq"],[16,16,"pout"],[17,18,"rel"]],
+  "bel.1": [[1,1,"cl"],[2,2,"clq"],[3,3,"elq"],[4,4,"confq"],[17,18,"rel"]],
   "ita.2": [[1,2,"promo"],[3,8,"po"],[16,17,"pout"],[18,20,"rel"]],
   "ita.3": [[1,1,"promo"],[2,10,"po"],[16,19,"pout"],[20,20,"rel"]],
   "eng.2": [[1,2,"promo"],[3,6,"po"],[22,24,"rel"]],
@@ -1813,6 +1818,7 @@ const ZONES = {
 const ZINFO = {
   cl:["Champions League","var(--z-cl)"], clq:["Preliminari Champions","var(--z-clq)"],
   el:["Europa League","var(--z-el)"], conf:["Conference League","var(--z-conf)"],
+  elq:["Preliminari Europa League","var(--z-el)"], confq:["Preliminari Conference","var(--z-conf)"],
   rel:["Retrocessione","var(--z-rel)"], promo:["Promozione diretta","var(--z-promo)"],
   po:["Playoff","var(--z-po)"], pout:["Spareggio / playout","var(--z-pout)"],
   r16:["Ottavi diretti","var(--z-cl)"], kpo:["Spareggi","var(--z-el)"], out:["Eliminazione","var(--z-rel)"]
@@ -1873,7 +1879,9 @@ const store = {
 };
 const mem = new Map();
 /* Nomi squadra: "Inter" ovunque (ESPN scrive "Inter Milan" o "Internazionale") */
-const NAME_FIX = { "inter milan":"Inter", "internazionale":"Inter", "fc internazionale milano":"Inter", "inter de milán":"Inter", "inter milano":"Inter", "spurs":"Tottenham" };
+const NAME_FIX = { "inter milan":"Inter", "internazionale":"Inter", "fc internazionale milano":"Inter", "inter de milán":"Inter", "inter milano":"Inter", "spurs":"Tottenham",
+  /* nazionali in italiano (6.12) */
+  "italy":"Italia", "germany":"Germania", "france":"Francia", "spain":"Spagna", "england":"Inghilterra", "netherlands":"Olanda", "portugal":"Portogallo", "belgium":"Belgio", "switzerland":"Svizzera", "austria":"Austria", "croatia":"Croazia", "serbia":"Serbia", "denmark":"Danimarca", "sweden":"Svezia", "norway":"Norvegia", "poland":"Polonia", "czechia":"Repubblica Ceca", "czech republic":"Repubblica Ceca", "slovakia":"Slovacchia", "slovenia":"Slovenia", "hungary":"Ungheria", "romania":"Romania", "greece":"Grecia", "turkey":"Turchia", "türkiye":"Turchia", "turkiye":"Turchia", "ukraine":"Ucraina", "scotland":"Scozia", "wales":"Galles", "northern ireland":"Irlanda del Nord", "republic of ireland":"Irlanda", "ireland":"Irlanda", "iceland":"Islanda", "finland":"Finlandia", "albania":"Albania", "georgia":"Georgia", "bosnia-herzegovina":"Bosnia-Erzegovina", "bosnia and herzegovina":"Bosnia-Erzegovina", "bosnia-herz":"Bosnia-Erzegovina", "north macedonia":"Macedonia del Nord", "montenegro":"Montenegro", "kosovo":"Kosovo", "israel":"Israele", "bulgaria":"Bulgaria", "luxembourg":"Lussemburgo", "brazil":"Brasile", "argentina":"Argentina", "uruguay":"Uruguay", "colombia":"Colombia", "ecuador":"Ecuador", "paraguay":"Paraguay", "peru":"Perù", "chile":"Cile", "venezuela":"Venezuela", "bolivia":"Bolivia", "mexico":"Messico", "usa":"Stati Uniti", "united states":"Stati Uniti", "canada":"Canada", "costa rica":"Costa Rica", "panama":"Panama", "jamaica":"Giamaica", "haiti":"Haiti", "curacao":"Curaçao", "curaçao":"Curaçao", "honduras":"Honduras", "morocco":"Marocco", "senegal":"Senegal", "tunisia":"Tunisia", "algeria":"Algeria", "egypt":"Egitto", "nigeria":"Nigeria", "ghana":"Ghana", "cameroon":"Camerun", "ivory coast":"Costa d’Avorio", "cote d'ivoire":"Costa d’Avorio", "côte d'ivoire":"Costa d’Avorio", "south africa":"Sudafrica", "cape verde":"Capo Verde", "cape verde islands":"Capo Verde", "dr congo":"RD Congo", "mali":"Mali", "japan":"Giappone", "south korea":"Corea del Sud", "korea republic":"Corea del Sud", "australia":"Australia", "iran":"Iran", "saudi arabia":"Arabia Saudita", "qatar":"Qatar", "jordan":"Giordania", "uzbekistan":"Uzbekistan", "iraq":"Iraq", "united arab emirates":"Emirati Arabi", "new zealand":"Nuova Zelanda", "china pr":"Cina", "china":"Cina" };
 const NAME_KEYS = new Set(["displayName","shortDisplayName","name","location","nickname","shortName","team","tn"]);
 function fixNames(o){
   if (!o || typeof o !== "object" || o.__nf) return o;
@@ -2024,7 +2032,7 @@ const RAIL_GROUPS = [
   ["Seconde divisioni", ["ita.2", "ita.3", "eng.2", "esp.2", "ger.2", "fra.2"]],
   ["Coppe", ["ita.coppa_italia", "eng.fa", "eng.league_cup", "esp.copa_del_rey", "ger.dfb_pokal", "fra.coupe_de_france", "ned.cup", "por.taca.portugal", "sco.tennents", "sco.cis"]],
   ["Supercoppe", ["ita.super_cup", "eng.charity", "esp.super_cup", "ger.super_cup", "fra.super_cup", "ned.supercup", "uefa.super_cup"]],
-  ["Nazionali", ["uefa.nations"]]
+  ["Nazionali", ["fifa.world", "uefa.euro", "uefa.nations"]]
 ];
 function renderRail(){
   const item = l => `<button class="lg" style="--lc:${l.c}" data-l="${l.s}" aria-current="${S.league === l.s}" aria-label="${esc(l.n)}">
@@ -2815,6 +2823,7 @@ async function viewBracket(L){
   }, 30000);
 }
 
+const NAT_TBL = new Set(["uefa.nations", "fifa.world", "uefa.euro"]);
 /* ---------- CLASSIFICA ---------- */
 async function viewTab(){
   const L = BY[S.league] || BY["ita.1"];
@@ -2830,8 +2839,8 @@ async function viewTab(){
   const groups = [];
   const walk = (o, name) => { if (!o) return; if (o.standings && o.standings.entries && o.standings.entries.length) groups.push({ name:o.name || name, entries:o.standings.entries }); (o.children || []).forEach(c => walk(c, c.name)); };
   walk(r.data, L.n);
-  if (L.s === "uefa.nations"){                 // gironi: prima quello dell'Italia, nomi in italiano
-    groups.forEach(g => { g.name = String(g.name || "").replace(/^UEFA Nations League,?\s*/i, "").replace(/League ([A-D])/i, "Lega $1").replace(/Group/i, "Girone"); });
+  if (NAT_TBL.has(L.s)){                 // gironi: prima quello dell'Italia, nomi in italiano
+    groups.forEach(g => { g.name = String(g.name || "").replace(/^(UEFA Nations League|FIFA World Cup|UEFA European Championship),?\s*/i, "").replace(/League ([A-D])/i, "Lega $1").replace(/Group/i, "Girone"); });
     groups.sort((a, b) => a.name.localeCompare(b.name, "it", { numeric:true }));        // in ordine di nome
     groups.forEach(g => { g.ita = g.entries.some(e => /^Ital/i.test((e.team || {}).displayName || "")); });
   }
@@ -2850,7 +2859,7 @@ async function viewTab(){
       const pos = x.lv !== undefined || rows.some(y => y.lv) ? i + 1 : (x.st.rank || i + 1), z = zones.find(([a,b]) => pos >= a && pos <= b); if (z) used.add(z[2]);
       const logo = (x.t.logos && x.t.logos[0] && x.t.logos[0].href) || x.t.logo || "";
       const dr = x.st.pointDifferential ?? ((x.st.pointsFor ?? 0) - (x.st.pointsAgainst ?? 0));
-      const itr = (L.euro && ITA_RE.test(x.t.displayName || "")) || (L.s === "uefa.nations" && /^Ital/i.test(x.t.displayName || "")) ? " itr" : "";
+      const itr = (L.euro && ITA_RE.test(x.t.displayName || "")) || (NAT_TBL.has(L.s) && /^Ital/i.test(x.t.displayName || "")) ? " itr" : "";
       const lvc = x.lv ? " lvt" : "";
       const mv = x.mv ? `<i class="mv ${x.mv > 0 ? "up" : "dn"}">${x.mv > 0 ? "▲" : "▼"}${Math.abs(x.mv)}</i>` : "";
       const chip = x.lv ? `<em class="lvchip"><b>${esc(x.lv.gf)}-${esc(x.lv.ga)}</b>${x.lv.min ? " " + esc(x.lv.min) : ""}</em>` : "";
@@ -5261,7 +5270,9 @@ const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
   ["6.12", "1 dicembre 2026", ["Colonna delle competizioni riordinata a gruppi: in alto tutti i campionati, poi Coppe europee, Seconde divisioni, Coppe, Supercoppe e Nazionali; in ogni gruppo lo stesso ordine dei paesi (Italia, Inghilterra, Spagna, Germania, Francia, Olanda, Portogallo, Belgio, Scozia, Norvegia).",
-    "Nuovi: Liga Portugal tra i campionati e Taça de Portugal tra le Coppe, con il suo tabellone."]],
+    "Nuovi: Liga Portugal tra i campionati e Taça de Portugal tra le Coppe, con il suo tabellone.",
+    "Nazionali: Coppa del Mondo ed Europei prima della Nations League, con i gironi e l'Italia in evidenza.",
+    "Classifiche di Portogallo e Belgio con le zone colorate: Champions, preliminari europei e retrocessione."]],
   ["6.11", "1 dicembre 2026", ["Tabellone anche per FA Cup, Carabao Cup, Copa del Rey, DFB-Pokal, Coupe de France, KNVB Beker, Scottish Cup e Scottish League Cup: in Classifica, scegliendo la coppa.",
     "In queste coppe gli accoppiamenti si sorteggiano a ogni turno: il tabellone collega i turni già giocati e quello appena sorteggiato, e si completa dopo ogni sorteggio. Si parte dai sedicesimi (o dagli ottavi, a scelta)."]],
   ["6.10", "1 dicembre 2026", ["Tabellone della Coppa Italia: in Classifica, scegliendo Coppa Italia, c'è il tabellone con tutte le partite collegate fino alla finale, i risultati (in semifinale la somma di andata e ritorno, tra parentesi i rigori) e le partite in corso aggiornate da sole.",
