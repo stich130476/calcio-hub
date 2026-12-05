@@ -1427,6 +1427,18 @@ body.land::after{left:0}
 .lu-info > span:first-child{font:700 11px var(--f-num);letter-spacing:.1em;text-transform:uppercase;color:var(--fg2)}
 .lu-info .lu-st{display:inline-flex;align-items:center;gap:6px;font:600 13px var(--f-num);color:var(--fg2)}
 .lu-info .lu-st svg{width:15px;height:15px;opacity:.8}
+/* arbitro (6.17) */
+.refbox:empty{display:none}
+.refbox{display:flex;justify-content:center;margin-top:8px}
+.refl{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+.rfa{position:relative;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;overflow:hidden;background:rgba(255,255,255,.10);color:var(--mute);flex:none}
+.rfa svg{width:16px;height:16px}
+.rfa img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.35);transform-origin:50% 22%;background:#e9edf3}
+.rft{display:flex;flex-direction:column;align-items:flex-start;line-height:1.1}
+.rft small{font:700 9px var(--f-num);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.rft b{font:700 13px var(--f-num);color:var(--fg)}
+html[data-theme="light"] .refl{background:rgba(20,40,80,.04)}
+.lu-info .refbox{margin-top:6px}
 
 .cface.my{background:radial-gradient(circle at 50% 35%,#ffffff,#e4e8ef)}
 .cface.my img{transform:scale(1.08);transform-origin:50% 100%;object-position:50% 100%}
@@ -2857,6 +2869,23 @@ async function viewBracket(L){
 }
 
 const NAT_TBL = new Set(["uefa.nations", "fifa.world", "uefa.euro"]);
+/* Arbitri (6.17): arbitri.json è aggiornato ogni notte da strumenti/aggiorna_arbitri.py (pagine pubbliche FotMob),
+   abbinato alle partite ESPN; qui si legge con una copia di 30 minuti */
+let ARB = null, ARB_T = 0;
+async function arbitro(id){
+  if (!ARB || Date.now() - ARB_T > 30 * 60e3){
+    try { const r = await fetch(`https://stich130476.github.io/calcio-hub/arbitri.json?t=${Math.floor(Date.now() / 1800e3)}`); ARB = (await r.json()).partite || {}; ARB_T = Date.now(); }
+    catch { ARB = ARB || {}; }
+  }
+  return ARB[String(id)] || null;
+}
+const REF_IC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="14" r="5"/><path d="M13 11.5 21 7.5M13.5 13h7.5"/><circle cx="9" cy="14" r="1.2" fill="currentColor"/></svg>`;
+async function fillRef(id){
+  const r = await arbitro(id); if (!r) return;
+  const html = `<span class="refl"><span class="rfa">${REF_IC}<img src="https://images.fotmob.com/image_resources/playerimages/${encodeURIComponent(r.id)}.png" alt="" loading="lazy" onerror="this.remove()"></span><span class="rft"><small>Arbitro</small><b>${esc(r.n)}</b></span></span>`;
+  document.querySelectorAll(`.refbox[data-ref="${CSS.escape(String(id))}"]`).forEach(el => { el.innerHTML = html; });
+}
+
 /* ---------- CLASSIFICA ---------- */
 async function viewTab(){
   const L = BY[S.league] || BY["ita.1"];
@@ -3329,8 +3358,9 @@ async function openMatch(slug, id, again){
       <div class="compl">${logo ? `<img src="${esc(logo)}" alt="">` : ""}${esc(L.n)}</div>
       <div class="when">${fmt(m.date, { weekday:"short", day:"numeric", month:"short" }).replace(/\./g, "")} · ${timeOf(m.date)}${m.note ? " · " + esc(m.note) : ""}</div>
       <div class="vs">${side(m.home)}<div><div>${center}</div><div class="stt">${stt}</div></div>${side(m.away)}</div>
-      ${m.venue ? `<div class="venue">${esc(m.venue)}</div>` : ""}${m.state !== "pre" ? `<button class="src press tbbtn" data-tabellone>${TB_IC}Tabellone</button>` : ""}</div><div id="rkbox">${rkBox(m, slug)}</div>`;
+      ${m.venue ? `<div class="venue">${esc(m.venue)}</div>` : ""}<div class="refbox" data-ref="${esc(m.id)}"></div>${m.state !== "pre" ? `<button class="src press tbbtn" data-tabellone>${TB_IC}Tabellone</button>` : ""}</div><div id="rkbox">${rkBox(m, slug)}</div>`;
   TB_M = { m, L, ke:d.keyEvents || [], slug, id };
+  setTimeout(() => fillRef(m.id), 0);
 
   /* Marcatori e cartellini */
   const homeId = m.home.id;
@@ -3433,7 +3463,8 @@ async function openMatch(slug, id, again){
     setTimeout(() => fillCoaches(m), 0);
     LU_SNAP = { m, L };
     const mode = pitch && store.get("luMode") !== "list" ? "pitch" : "list";
-    const luInfo = `<div class="lu-info"><span>${esc(L.n || "")} · ${esc(fmt(m.date, { weekday:"long", day:"numeric", month:"long" }))} · ore ${esc(timeOf(m.date))}</span>${m.venue ? `<span class="lu-st">${ICONS.stadium || ""}${esc(m.venue)}${m.city ? " · " + esc(m.city) : ""}</span>` : ""}</div>`;
+    const luInfo = `<div class="lu-info"><span>${esc(L.n || "")} · ${esc(fmt(m.date, { weekday:"long", day:"numeric", month:"long" }))} · ore ${esc(timeOf(m.date))}</span>${m.venue ? `<span class="lu-st">${ICONS.stadium || ""}${esc(m.venue)}${m.city ? " · " + esc(m.city) : ""}</span>` : ""}<span class="refbox" data-ref="${esc(m.id)}"></span></div>`;
+    setTimeout(() => fillRef(m.id), 0);
     html += `<div class="blk"><h3>${m.state === "pre" ? `Formazioni ufficiali <span class="lu-uff"><i></i>Ufficiali</span>` : "Formazioni"}</h3><div class="sheet">${luInfo}
       ${pitch ? `<div class="luseg"><div class="seg" data-lumode><button class="press" data-lm="pitch" aria-current="${mode === "pitch"}">Campo</button><button class="press" data-lm="list" aria-current="${mode === "list"}">Elenco</button></div><button class="press lufs-b" data-lufs aria-label="Campo a schermo intero">${LUFS_IC}</button></div>
       <div class="lugrid"><div class="lupitch"${mode === "pitch" ? "" : " hidden"}>${pitch}</div>
@@ -5319,10 +5350,11 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.16", APP_DATE = "5 dicembre 2026";
+const APP_VER = "6.17", APP_DATE = "5 dicembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
+  ["6.17", "5 dicembre 2026", ["Arbitro: nella scheda della partita e nelle formazioni compare l'arbitro designato, con nome e foto, appena viene ufficializzato (Serie A e B, campionati esteri principali, seconde divisioni e coppe quando disponibile). Si aggiorna da solo ogni notte."]],
   ["6.16", "5 dicembre 2026", ["Formazioni sul campo: quando la fonte non indica il lato, esterni e mezzali vanno comunque dalla parte giusta (es. Spence a destra, Dimarco a sinistra)."]],
   ["6.15", "5 dicembre 2026", ["Su computer e iPad in orizzontale la scheda della partita è più larga: campo più grande e più leggibile.",
     "Formazioni: ogni allenatore accanto alla sua squadra (non più attaccati al centro), simboli di cartellini e sostituzioni più discreti.",
