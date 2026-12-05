@@ -1396,6 +1396,10 @@ body.land::after{left:0}
   .blk:has(.lugrid .lupitch:not([hidden])) .bench{display:none}
 }
 
+/* 6.15: su computer e iPad in orizzontale la scheda della partita si allarga, così il campo è più grande */
+@media (min-width:1000px) and (orientation:landscape){
+  #ov .ms{max-width:min(1120px, calc(100vw - 120px))}
+}
 /* iPad in orizzontale: campo girato in orizzontale (casa a sinistra, ospiti a destra), intero in una schermata; panchine sotto */
 @media (min-width:1000px) and (orientation:landscape){
   .lugrid{display:block;container-type:inline-size;padding:0 10px 6px}
@@ -1405,6 +1409,14 @@ body.land::after{left:0}
   .lugrid .lupitch .pwrap .ptm{padding:6px 4px;height:44px;box-sizing:border-box}
   .lugrid .lupitch .pwrap .ptm.bot{grid-column:2;grid-row:1;flex-direction:row-reverse;text-align:right}
   .lugrid .lupitch .pwrap .ptm.bot .pcoach{margin-left:0;margin-right:auto;flex-direction:row-reverse}
+  /* 6.15: ogni allenatore resta vicino alla sua squadra, al centro resta spazio libero */
+  .lugrid .lupitch .pwrap .ptm .pcoach{margin-left:22px}
+  .lugrid .lupitch .pwrap .ptm.bot .pcoach{margin-left:0;margin-right:22px}
+  .lugrid .lupitch .pwrap .ptm.bot .pcoach > span:last-child{align-items:flex-end;text-align:right}
+  .lugrid .lupitch .pwrap .ptm{gap:10px}
+  .lugrid .lupitch .pwrap .ptm .pcoach b{max-width:230px}
+  .lugrid .lupitch .pwrap .pitch .pc{width:8px;height:11px;top:calc(var(--hsz) - 12px)}
+  .lugrid .lupitch .pwrap .pitch .po,.lugrid .lupitch .pwrap .pitch .pg,.lugrid .lupitch .pwrap .pitch .pog{transform:scale(.88);transform-origin:center}
   .lugrid .lupitch .pwrap .pitch{position:absolute;left:0;top:44px;width:calc(100cqw * 68 / 128);height:100cqw;max-width:none;aspect-ratio:auto;margin:0;
     transform-origin:0 0;transform:translateY(calc(100cqw * 68 / 128)) rotate(-90deg)}
   .lugrid .lupitch .pwrap .pitch .pl{transform-origin:39px calc(var(--hsz) / 2 + 2px);transform:rotate(90deg)}
@@ -1892,7 +1904,7 @@ const store = {
 };
 const mem = new Map();
 /* Nomi squadra: "Inter" ovunque (ESPN scrive "Inter Milan" o "Internazionale") */
-const NAME_FIX = { "inter milan":"Inter", "internazionale":"Inter", "fc internazionale milano":"Inter", "inter de milán":"Inter", "inter milano":"Inter", "spurs":"Tottenham",
+const NAME_FIX = { "inter milan":"Inter", "internazionale":"Inter", "fc internazionale milano":"Inter", "inter de milán":"Inter", "inter milano":"Inter", "spurs":"Tottenham", "as roma":"Roma",
   /* nazionali in italiano (6.12) */
   "italy":"Italia", "germany":"Germania", "france":"Francia", "spain":"Spagna", "england":"Inghilterra", "netherlands":"Olanda", "portugal":"Portogallo", "belgium":"Belgio", "switzerland":"Svizzera", "austria":"Austria", "croatia":"Croazia", "serbia":"Serbia", "denmark":"Danimarca", "sweden":"Svezia", "norway":"Norvegia", "poland":"Polonia", "czechia":"Repubblica Ceca", "czech republic":"Repubblica Ceca", "slovakia":"Slovacchia", "slovenia":"Slovenia", "hungary":"Ungheria", "romania":"Romania", "greece":"Grecia", "turkey":"Turchia", "türkiye":"Turchia", "turkiye":"Turchia", "ukraine":"Ucraina", "scotland":"Scozia", "wales":"Galles", "northern ireland":"Irlanda del Nord", "republic of ireland":"Irlanda", "ireland":"Irlanda", "iceland":"Islanda", "finland":"Finlandia", "albania":"Albania", "georgia":"Georgia", "bosnia-herzegovina":"Bosnia-Erzegovina", "bosnia and herzegovina":"Bosnia-Erzegovina", "bosnia-herz":"Bosnia-Erzegovina", "north macedonia":"Macedonia del Nord", "montenegro":"Montenegro", "kosovo":"Kosovo", "israel":"Israele", "bulgaria":"Bulgaria", "luxembourg":"Lussemburgo", "brazil":"Brasile", "argentina":"Argentina", "uruguay":"Uruguay", "colombia":"Colombia", "ecuador":"Ecuador", "paraguay":"Paraguay", "peru":"Perù", "chile":"Cile", "venezuela":"Venezuela", "bolivia":"Bolivia", "mexico":"Messico", "usa":"Stati Uniti", "united states":"Stati Uniti", "canada":"Canada", "costa rica":"Costa Rica", "panama":"Panama", "jamaica":"Giamaica", "haiti":"Haiti", "curacao":"Curaçao", "curaçao":"Curaçao", "honduras":"Honduras", "morocco":"Marocco", "senegal":"Senegal", "tunisia":"Tunisia", "algeria":"Algeria", "egypt":"Egitto", "nigeria":"Nigeria", "ghana":"Ghana", "cameroon":"Camerun", "ivory coast":"Costa d’Avorio", "cote d'ivoire":"Costa d’Avorio", "côte d'ivoire":"Costa d’Avorio", "south africa":"Sudafrica", "cape verde":"Capo Verde", "cape verde islands":"Capo Verde", "dr congo":"RD Congo", "mali":"Mali", "japan":"Giappone", "south korea":"Corea del Sud", "korea republic":"Corea del Sud", "australia":"Australia", "iran":"Iran", "saudi arabia":"Arabia Saudita", "qatar":"Qatar", "jordan":"Giordania", "uzbekistan":"Uzbekistan", "iraq":"Iraq", "united arab emirates":"Emirati Arabi", "new zealand":"Nuova Zelanda", "china pr":"Cina", "china":"Cina" };
 const NAME_KEYS = new Set(["displayName","shortDisplayName","name","location","nickname","shortName","team","tn"]);
@@ -5303,10 +5315,13 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.14", APP_DATE = "1 dicembre 2026";
+const APP_VER = "6.15", APP_DATE = "5 dicembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
+  ["6.15", "5 dicembre 2026", ["Su computer e iPad in orizzontale la scheda della partita è più larga: campo più grande e più leggibile.",
+    "Formazioni: ogni allenatore accanto alla sua squadra (non più attaccati al centro), simboli di cartellini e sostituzioni più discreti.",
+    "\"AS Roma\" ora è semplicemente \"Roma\", come nel resto dell'app."]],
   ["6.14", "1 dicembre 2026", ["Formazioni a schermo intero più belle per l'istantanea: campo più largo, giocatori più distanziati, nomi che non si sovrappongono e le due metà simmetriche rispetto al centrocampo."]],
   ["6.13", "1 dicembre 2026", ["Toccando la notifica delle formazioni ufficiali si apre direttamente la scheda della partita, con le formazioni.",
     "Corretto: prima della partita tutti i giocatori in campo comparivano con il simbolo della sostituzione (la fonte dei dati ha cambiato il modo di segnalarle)."]],
