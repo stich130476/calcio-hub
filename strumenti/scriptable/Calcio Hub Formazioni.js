@@ -1,4 +1,4 @@
-// Calcio Hub · Formazioni ufficiali — versione 1.3 (1 dicembre 2026)
+// Calcio Hub · Formazioni ufficiali — versione 1.4 (5 dicembre 2026)
 // Stefano Fasolato 🖤💙
 //
 // Cosa fa: quando escono le formazioni ufficiali di una partita delle tue squadre,
@@ -6,7 +6,7 @@
 // Il controllo lo fa il widget di questo script: mettilo sulla Home, nella vista Oggi
 // o sul blocco schermo. Toccando lo script dentro Scriptable si apre il menu delle squadre.
 
-const VERSIONE = "1.3";
+const VERSIONE = "1.4";
 const API = "https://site.api.espn.com/apis/site/v2/sports/soccer";
 const APP = "https://stich130476.github.io/calcio-hub/";
 const KEY = "calciohub.formazioni";
@@ -81,10 +81,11 @@ async function controlla(c) {
     const manca = p.data - ora;
     if (p.stato !== "pre" || manca > 2 * 3600e3 || manca < -15 * 60e3 || c.avvisate[p.id]) continue;
     const j = await json(`${API}/${p.sl}/summary?event=${p.id}`);
-    // 1.1: basta la formazione della tua squadra (la fonte a volte pubblica l'avversaria più tardi)
-    const uscite = ((j && j.rosters) || []).filter(r => (r.roster || []).some(x => x.starter));
-    const mia = uscite.find(r => mie.has(String((r.team || {}).id)));
-    if (uscite.length < 2 && !mia) continue;
+    // 1.4: le ufficiali escono insieme per le due squadre, ma la fonte a volte ne carica una in ritardo:
+    // basta che una delle due sia completa (11 titolari)
+    const uscite = ((j && j.rosters) || []).filter(r => (r.roster || []).filter(x => x.starter).length >= 11);
+    const mia = uscite.find(r => mie.has(String((r.team || {}).id))) || uscite[0];
+    if (!uscite.length) continue;
     const n = new Notification();
     n.title = "Formazioni ufficiali";
     n.body = uscite.length === 2 ? `${p.casa}–${p.ospite} (${p.comp})`
