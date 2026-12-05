@@ -4333,10 +4333,13 @@ function lineOf(ab){
   if (/^(CM|M|LM|RM)\b|^CM-|^M-/.test(a)) return 3;
   return 3;
 }
-function sideOf(ab){
+function sideOf(ab, place){
   const a = (ab || "").toUpperCase();
   if (/-L$|^L/.test(a)) return -1;
   if (/-R$|^R/.test(a)) return 1;
+  /* 6.16: quando la fonte dà solo "D", "M" o "F" (senza lato) vale la numerazione standard dei moduli:
+     2 e 7 giocano a destra, 3 e 11 a sinistra (es. Spence 2 a destra, Dimarco 3 a sinistra) */
+  if (/^(D|M|F|AM|DM|CM|CD|CB)$/.test(a)){ if (place === 2 || place === 7) return 1; if (place === 3 || place === 11) return -1; }
   return 0;
 }
 function pitchLines(rr){
@@ -4351,7 +4354,8 @@ function pitchLines(rr){
   if (lineOf(ab(sorted[0])) !== 0) return null;          // senza un portiere riconosciuto non si disegna
   const lines = []; let i = 0;
   const wide = a => /WB|^L[MBW]|^R[MBW]/.test(a.toUpperCase());          // esterni e terzini più verso la fascia
-  const sk = p => { const sd = sideOf(ab(p)); return sd * 2 + (sd && wide(ab(p)) ? sd : 0); };
+  const fpw = p => [2, 3].includes(+p.formationPlace) && /^(D|M)$/i.test(ab(p));         // 2 e 3 senza lato = esterni (terzini o quinti)
+  const sk = p => { const sd = sideOf(ab(p), +p.formationPlace || 0); return sd * 2 + (sd && (wide(ab(p)) || fpw(p)) ? sd : 0); };
   for (const c of counts){ lines.push(sorted.slice(i, i + c).sort((a,b) => sk(a) - sk(b) || fp(a) - fp(b))); i += c; }
   return lines;
 }
@@ -5315,10 +5319,11 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.15", APP_DATE = "5 dicembre 2026";
+const APP_VER = "6.16", APP_DATE = "5 dicembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
+  ["6.16", "5 dicembre 2026", ["Formazioni sul campo: quando la fonte non indica il lato, esterni e mezzali vanno comunque dalla parte giusta (es. Spence a destra, Dimarco a sinistra)."]],
   ["6.15", "5 dicembre 2026", ["Su computer e iPad in orizzontale la scheda della partita è più larga: campo più grande e più leggibile.",
     "Formazioni: ogni allenatore accanto alla sua squadra (non più attaccati al centro), simboli di cartellini e sostituzioni più discreti.",
     "\"AS Roma\" ora è semplicemente \"Roma\", come nel resto dell'app."]],
