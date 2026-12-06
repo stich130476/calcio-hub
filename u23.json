@@ -3,7 +3,7 @@
  "campionato": "Serie C · Girone C",
  "stagione": "2026-27",
  "fonte": "inter.it (calendario e risultati ufficiali)",
- "aggiornato": "2026-11-30",
+ "aggiornato": "2026-12-06",
  "partite": [
   {
    "g": 1,
@@ -154,7 +154,9 @@
    "d": "2026-12-05T14:30:00+01:00",
    "ora": true,
    "casa": "Inter U23",
-   "ospite": "Bari"
+   "ospite": "Bari",
+   "gc": 4,
+   "go": 4
   },
   {
    "g": 18,
@@ -327,33 +329,44 @@
  },
  "fonte_stemmi": "FotMob",
  "classifica": {
-  "aggiornata": "2026-11-30",
+  "aggiornata": "2026-12-06",
   "fonte": "FotMob",
   "righe": [
    {
     "pos": 1,
     "squadra": "Potenza",
-    "g": 16,
+    "g": 17,
     "v": 12,
-    "n": 2,
+    "n": 3,
     "p": 2,
-    "gf": 43,
-    "gs": 22,
-    "pt": 38
+    "gf": 44,
+    "gs": 23,
+    "pt": 39
    },
    {
     "pos": 2,
     "squadra": "Bari",
-    "g": 16,
+    "g": 17,
     "v": 8,
-    "n": 6,
+    "n": 7,
     "p": 2,
-    "gf": 22,
-    "gs": 12,
-    "pt": 30
+    "gf": 26,
+    "gs": 16,
+    "pt": 31
    },
    {
     "pos": 3,
+    "squadra": "Audace Cerignola",
+    "g": 17,
+    "v": 8,
+    "n": 3,
+    "p": 6,
+    "gf": 29,
+    "gs": 21,
+    "pt": 27
+   },
+   {
+    "pos": 4,
     "squadra": "Monopoli",
     "g": 16,
     "v": 7,
@@ -364,158 +377,147 @@
     "pt": 26
    },
    {
-    "pos": 4,
-    "squadra": "Scafatese",
-    "g": 16,
-    "v": 6,
-    "n": 7,
-    "p": 3,
-    "gf": 27,
-    "gs": 25,
-    "pt": 25
-   },
-   {
     "pos": 5,
-    "squadra": "Catania",
-    "g": 16,
-    "v": 7,
-    "n": 3,
-    "p": 6,
-    "gf": 27,
-    "gs": 15,
-    "pt": 24
+    "squadra": "Picerno",
+    "g": 17,
+    "v": 8,
+    "n": 2,
+    "p": 7,
+    "gf": 32,
+    "gs": 27,
+    "pt": 26
    },
    {
     "pos": 6,
-    "squadra": "Audace Cerignola",
-    "g": 16,
+    "squadra": "Catania",
+    "g": 17,
     "v": 7,
-    "n": 3,
+    "n": 4,
     "p": 6,
-    "gf": 26,
-    "gs": 19,
-    "pt": 24
+    "gf": 27,
+    "gs": 15,
+    "pt": 25
    },
    {
     "pos": 7,
     "squadra": "Casertana",
-    "g": 16,
+    "g": 17,
     "v": 6,
-    "n": 6,
+    "n": 7,
     "p": 4,
-    "gf": 23,
-    "gs": 19,
-    "pt": 24
+    "gf": 24,
+    "gs": 20,
+    "pt": 25
    },
    {
     "pos": 8,
-    "squadra": "Sorrento",
-    "g": 16,
-    "v": 7,
-    "n": 3,
-    "p": 6,
-    "gf": 21,
-    "gs": 20,
-    "pt": 24
+    "squadra": "Scafatese",
+    "g": 17,
+    "v": 6,
+    "n": 7,
+    "p": 4,
+    "gf": 27,
+    "gs": 26,
+    "pt": 25
    },
    {
     "pos": 9,
     "squadra": "Inter U23",
-    "g": 16,
+    "g": 17,
     "v": 7,
-    "n": 3,
+    "n": 4,
     "p": 6,
-    "gf": 24,
-    "gs": 24,
-    "pt": 24
+    "gf": 28,
+    "gs": 28,
+    "pt": 25
    },
    {
     "pos": 10,
-    "squadra": "Picerno",
-    "g": 16,
+    "squadra": "Sorrento",
+    "g": 17,
     "v": 7,
-    "n": 2,
+    "n": 3,
     "p": 7,
-    "gf": 30,
-    "gs": 27,
-    "pt": 23
+    "gf": 23,
+    "gs": 23,
+    "pt": 24
    },
    {
     "pos": 11,
-    "squadra": "Cavese",
-    "g": 16,
-    "v": 5,
+    "squadra": "Casarano",
+    "g": 17,
+    "v": 6,
     "n": 5,
     "p": 6,
-    "gf": 27,
-    "gs": 26,
-    "pt": 20
+    "gf": 21,
+    "gs": 24,
+    "pt": 23
    },
    {
     "pos": 12,
-    "squadra": "Barletta",
-    "g": 16,
-    "v": 4,
-    "n": 8,
-    "p": 4,
-    "gf": 17,
-    "gs": 17,
-    "pt": 20
+    "squadra": "Altamura",
+    "g": 17,
+    "v": 6,
+    "n": 5,
+    "p": 6,
+    "gf": 19,
+    "gs": 22,
+    "pt": 23
    },
    {
     "pos": 13,
-    "squadra": "Casarano",
-    "g": 16,
+    "squadra": "Cavese",
+    "g": 17,
     "v": 5,
-    "n": 5,
+    "n": 6,
     "p": 6,
-    "gf": 20,
-    "gs": 24,
-    "pt": 20
+    "gf": 27,
+    "gs": 26,
+    "pt": 21
    },
    {
     "pos": 14,
-    "squadra": "Altamura",
-    "g": 16,
+    "squadra": "Savoia",
+    "g": 17,
     "v": 5,
-    "n": 5,
+    "n": 6,
     "p": 6,
+    "gf": 22,
+    "gs": 28,
+    "pt": 21
+   },
+   {
+    "pos": 15,
+    "squadra": "Barletta",
+    "g": 17,
+    "v": 4,
+    "n": 8,
+    "p": 5,
     "gf": 18,
+    "gs": 19,
+    "pt": 20
+   },
+   {
+    "pos": 16,
+    "squadra": "Salernitana",
+    "g": 17,
+    "v": 4,
+    "n": 8,
+    "p": 5,
+    "gf": 20,
     "gs": 22,
     "pt": 20
    },
    {
-    "pos": 15,
-    "squadra": "Salernitana",
-    "g": 16,
-    "v": 4,
-    "n": 7,
-    "p": 5,
-    "gf": 19,
-    "gs": 21,
-    "pt": 19
-   },
-   {
-    "pos": 16,
-    "squadra": "Savoia",
-    "g": 16,
-    "v": 4,
-    "n": 6,
-    "p": 6,
-    "gf": 20,
-    "gs": 27,
-    "pt": 18
-   },
-   {
     "pos": 17,
     "squadra": "Cosenza",
-    "g": 16,
+    "g": 17,
     "v": 4,
-    "n": 5,
+    "n": 6,
     "p": 7,
-    "gf": 15,
-    "gs": 26,
-    "pt": 17
+    "gf": 16,
+    "gs": 27,
+    "pt": 18
    },
    {
     "pos": 18,
@@ -531,23 +533,23 @@
    {
     "pos": 19,
     "squadra": "Foggia",
-    "g": 16,
+    "g": 17,
     "v": 4,
     "n": 3,
-    "p": 9,
+    "p": 10,
     "gf": 16,
-    "gs": 24,
+    "gs": 26,
     "pt": 15
    },
    {
     "pos": 20,
     "squadra": "Crotone",
-    "g": 16,
+    "g": 17,
     "v": 1,
     "n": 5,
-    "p": 10,
+    "p": 11,
     "gf": 14,
-    "gs": 25,
+    "gs": 26,
     "pt": 2,
     "nota": "6 punti di penalizzazione"
    }
