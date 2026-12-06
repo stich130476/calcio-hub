@@ -1276,6 +1276,14 @@ html[data-theme="light"] .lf-u{color:#0a8a3c}
 
 .lf-v{display:flex;align-items:center;justify-content:center;gap:6px;max-width:560px;margin:-2px auto 4px;font:600 12.5px var(--f-num);color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lf-v svg{width:15px;height:15px;flex:none;opacity:.8}
+/* 6.19: arbitro anche nell'istantanea, compatto per lasciare spazio al campo */
+.lufs .lf-r{margin:0 0 6px}
+.lufs .lf-c{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:420px){.lufs .lf-c{font-size:10px;letter-spacing:.07em}}
+.lufs .lf-r .refl{gap:7px;padding:2px 11px 2px 2px}
+.lufs .lf-r .rfa{width:26px;height:26px}
+.lufs .lf-r .rft small{font-size:8px}
+.lufs .lf-r .rft b{font-size:12px}
 
 /* Archivio 6.2: palmarès, link alle fonti, carriera, allenatore */
 .pals{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 4px}
@@ -4679,12 +4687,12 @@ document.addEventListener("click", e => {
   const { m, L } = LU_SNAP, ph = phase(m);
   const mid = m.state === "pre" ? `<span class="lf-t">${esc(timeOf(m.date))}</span>` : `<span class="lf-s">${esc(m.home.score ?? "")} – ${esc(m.away.score ?? "")}</span><small>${esc(ph.label)}</small>`;
   const o = document.createElement("div"); o.id = "lufs"; o.className = "lufs";
-  o.innerHTML = `<div class="lf-h">${m.state === "pre" ? `<div class="lf-u"><i></i>Formazioni ufficiali</div>` : ""}<div class="lf-c">${esc(L.n || "")} · ${esc(fmt(m.date, { weekday:"long", day:"numeric", month:"long" }))}</div>
+  o.innerHTML = `<div class="lf-h">${m.state === "pre" ? `<div class="lf-u"><i></i>Formazioni ufficiali</div>` : ""}<div class="lf-c">${esc(L.n || "")} · ${esc(fmt(m.date, { weekday:"long", day:"numeric", month:"long" }))} · ore ${esc(timeOf(m.date))}</div>
       <div class="lf-m"><div class="lf-tm">${crest(m.home.logo, m.home.name)}<b>${esc(m.home.name)}</b></div><div class="lf-mid">${mid}</div><div class="lf-tm a"><b>${esc(m.away.name)}</b>${crest(m.away.logo, m.away.name)}</div></div></div>
-    ${m.venue ? `<div class="lf-v"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><ellipse cx="12" cy="9" rx="9" ry="3.5"/><path d="M3 9v6c0 1.9 4 3.5 9 3.5s9-1.6 9-3.5V9"/></svg>${esc(m.venue)}${m.city ? ` · ${esc(m.city)}` : ""}</div>` : ""}
+    ${m.venue ? `<div class="lf-v"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><ellipse cx="12" cy="9" rx="9" ry="3.5"/><path d="M3 9v6c0 1.9 4 3.5 9 3.5s9-1.6 9-3.5V9"/></svg>${esc(m.venue)}${m.city ? ` · ${esc(m.city)}` : ""}</div>` : ""}<div class="refbox lf-r" data-ref="${esc(m.id)}"></div>
     <div class="lf-p">${src.outerHTML}</div><div class="lf-f">Calcio Hub</div>
     <button class="iconbtn close lf-x" data-lufsx aria-label="Chiudi">${ICONS.close}</button>`;
-  document.body.appendChild(o);
+  document.body.appendChild(o); fillRef(m.id);
 });
 /* Dati del giocatore sul campo e nell'elenco: servono per la foto e per aprire la sua scheda */
 const luData = (a, p, t, slug) => ` data-pid="${esc(String(a.id || ""))}" data-pn="${esc(a.displayName || "")}" data-jn="${esc(p.jersey || "")}" data-tm="${esc(t.full || t.name || "")}" data-tid="${esc(t.id || "")}" data-lg="${esc(t.logo || "")}" data-sl="${esc(slug || "")}"`;
@@ -5351,10 +5359,11 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.18", APP_DATE = "6 dicembre 2026";
+const APP_VER = "6.19", APP_DATE = "6 dicembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
+  ["6.19", "6 dicembre 2026", ["Formazioni a schermo intero: compaiono anche l'orario e l'arbitro, con il campo sempre per intero in una sola schermata."]],
   ["6.18", "6 dicembre 2026", ["Arbitro: foto inquadrata come quelle dei giocatori in campo; arbitri anche per Champions League, Europa League e Conference League appena designati."]],
   ["6.17", "5 dicembre 2026", ["Arbitro: nella scheda della partita e nelle formazioni compare l'arbitro designato, con nome e foto, appena viene ufficializzato (Serie A e B, campionati esteri principali, seconde divisioni e coppe quando disponibile). Si aggiorna da solo ogni notte."]],
   ["6.16", "5 dicembre 2026", ["Formazioni sul campo: quando la fonte non indica il lato, esterni e mezzali vanno comunque dalla parte giusta (es. Spence a destra, Dimarco a sinistra)."]],
