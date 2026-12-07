@@ -1280,11 +1280,17 @@ html[data-theme="light"] .lf-u{color:#0a8a3c}
 .lufs .lf-r{margin:0 0 6px}
 .lufs .pitch[data-fit] .pl{--hsz:var(--fh,40px)}
 .lufs .lf-p .pwrap{width:100%}
-.lufs .lf-p .pwrap .pitch{aspect-ratio:72/100;max-width:100%}
+.lufs .lf-p{flex:none}
+.lufs .lf-p .pwrap{height:auto}
+.lufs .lf-p .pwrap .pitch{aspect-ratio:auto;max-width:100%;max-height:none}
+.lufs{padding-top:calc(env(safe-area-inset-top,0px) + 22px);bottom:auto}
+.lufs .lf-x{top:calc(env(safe-area-inset-top,0px) + 14px)}
+.lufs .lf-c{color:var(--fg2);font-size:12px;letter-spacing:.1em}
+.lufs .lf-u + .lf-c{margin-top:2px}
 .lufs .pitch.tight .pl b{font-size:10.5px;margin-top:1px}
 .lufs .pitch.tight .pl .pv.po{transform:scale(.88);transform-origin:0 50%}
 .lufs .lf-c{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (max-width:420px){.lufs .lf-c{font-size:10px;letter-spacing:.07em}}
+@media (max-width:420px){.lufs .lf-c{font-size:11px;letter-spacing:.06em}}
 .lufs .lf-r .refl{gap:7px;padding:2px 11px 2px 2px}
 .lufs .lf-r .rfa{width:26px;height:26px}
 .lufs .lf-r .rft small{font-size:8px}
@@ -4697,8 +4703,20 @@ document.addEventListener("click", e => {
     ${m.venue ? `<div class="lf-v"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><ellipse cx="12" cy="9" rx="9" ry="3.5"/><path d="M3 9v6c0 1.9 4 3.5 9 3.5s9-1.6 9-3.5V9"/></svg>${esc(m.venue)}${m.city ? ` · ${esc(m.city)}` : ""}</div>` : ""}<div class="refbox lf-r" data-ref="${esc(m.id)}"></div>
     <div class="lf-p">${src.outerHTML}</div><div class="lf-f">Calcio Hub</div>
     <button class="iconbtn close lf-x" data-lufsx aria-label="Chiudi">${ICONS.close}</button>`;
-  document.body.appendChild(o); fillRef(m.id); lufsFit(o);
+  document.body.appendChild(o); fillRef(m.id); lufsSize(o); lufsFit(o);
+  setTimeout(() => { lufsSize(o); lufsFit(o); }, 400);       // l'arbitro arriva dopo: si rifanno i conti
 });
+/* 6.21: il campo prende tutta l'altezza libera fino in fondo allo schermo (misurata, uguale su iPhone, iPad e computer) */
+function lufsSize(o){
+  if (!o || !o.isConnected) return;
+  const pt = o.querySelector(".lf-p .pitch"), f = o.querySelector(".lf-f"), box = o.querySelector(".lf-p"); if (!pt || !f || !box) return;
+  const vh = Math.max(innerHeight, (window.visualViewport && visualViewport.height) || 0);
+  o.style.height = vh + "px";
+  pt.style.height = "200px"; pt.style.width = "144px";
+  const pb = parseFloat(getComputedStyle(o).paddingBottom) || 0;
+  const H = Math.max(240, 200 + o.getBoundingClientRect().bottom - pb - f.getBoundingClientRect().bottom);
+  pt.style.height = H + "px"; pt.style.width = Math.min(box.clientWidth, H * 0.72) + "px";
+}
 /* 6.20: nell'istantanea le facce si adattano allo spazio tra le linee; con 5 linee per metà campo (es. 4-2-3-1) le linee si allargano un po' */
 function lufsFit(o){
   const pt = o && o.querySelector(".lf-p .pitch"); if (!pt) return;
@@ -4711,7 +4729,7 @@ function lufsFit(o){
   const h = Math.max(28, Math.min(40, Math.floor(gap - 17)));
   pt.style.setProperty("--fh", h + "px"); pt.classList.toggle("tight", h < 36);
 }
-addEventListener("resize", () => lufsFit(document.getElementById("lufs")));
+addEventListener("resize", () => { const o = document.getElementById("lufs"); lufsSize(o); lufsFit(o); });
 /* Dati del giocatore sul campo e nell'elenco: servono per la foto e per aprire la sua scheda */
 const luData = (a, p, t, slug) => ` data-pid="${esc(String(a.id || ""))}" data-pn="${esc(a.displayName || "")}" data-jn="${esc(p.jersey || "")}" data-tm="${esc(t.full || t.name || "")}" data-tid="${esc(t.id || "")}" data-lg="${esc(t.logo || "")}" data-sl="${esc(slug || "")}"`;
 document.addEventListener("click", e => {
@@ -5377,10 +5395,11 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.20", APP_DATE = "6 dicembre 2026";
+const APP_VER = "6.21", APP_DATE = "6 dicembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
+  ["6.21", "7 dicembre 2026", ["Formazioni a schermo intero: tutto un po' più in basso, la riga in alto più leggibile e il campo che occupa lo spazio fino in fondo allo schermo."]],
   ["6.20", "6 dicembre 2026", ["Formazioni a schermo intero più ariose: le facce si adattano allo spazio e, con moduli a cinque linee come il 4-2-3-1, le linee si allargano per non sovrapporsi."]],
   ["6.19", "6 dicembre 2026", ["Formazioni a schermo intero: compaiono anche l'orario e l'arbitro, con il campo sempre per intero in una sola schermata."]],
   ["6.18", "6 dicembre 2026", ["Arbitro: foto inquadrata come quelle dei giocatori in campo; arbitri anche per Champions League, Europa League e Conference League appena designati."]],
