@@ -4710,7 +4710,13 @@ document.addEventListener("click", e => {
 function lufsSize(o){
   if (!o || !o.isConnected) return;
   const pt = o.querySelector(".lf-p .pitch"), f = o.querySelector(".lf-f"), box = o.querySelector(".lf-p"); if (!pt || !f || !box) return;
-  const vh = Math.max(innerHeight, (window.visualViewport && visualViewport.height) || 0);
+  let vh = Math.max(innerHeight, (window.visualViewport && visualViewport.height) || 0);
+  // 6.22: nell'app aperta dalla Home l'iPhone a volte dichiara un'altezza più bassa dello schermo vero: si usa quella dello schermo
+  const solo = navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+  if (solo && screen.width && screen.height){
+    const full = innerWidth > innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
+    if (full > vh && full - vh <= 90) vh = full;
+  }
   o.style.height = vh + "px";
   pt.style.height = "200px"; pt.style.width = "144px";
   const pb = parseFloat(getComputedStyle(o).paddingBottom) || 0;
@@ -5395,10 +5401,11 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.21", APP_DATE = "6 dicembre 2026";
+const APP_VER = "6.22", APP_DATE = "6 dicembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
+  ["6.22", "7 dicembre 2026", ["Formazioni a schermo intero nell'app aperta dalla Home: il campo arriva fino in fondo allo schermo, senza la fascia vuota sotto."]],
   ["6.21", "7 dicembre 2026", ["Formazioni a schermo intero: tutto un po' più in basso, la riga in alto più leggibile e il campo che occupa lo spazio fino in fondo allo schermo."]],
   ["6.20", "6 dicembre 2026", ["Formazioni a schermo intero più ariose: le facce si adattano allo spazio e, con moduli a cinque linee come il 4-2-3-1, le linee si allargano per non sovrapporsi."]],
   ["6.19", "6 dicembre 2026", ["Formazioni a schermo intero: compaiono anche l'orario e l'arbitro, con il campo sempre per intero in una sola schermata."]],
