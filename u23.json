@@ -3,7 +3,7 @@
  "campionato": "Serie C · Girone C",
  "stagione": "2026-27",
  "fonte": "inter.it (calendario e risultati ufficiali)",
- "aggiornato": "2026-12-06",
+ "aggiornato": "2026-12-07",
  "partite": [
   {
    "g": 1,
@@ -329,7 +329,7 @@
  },
  "fonte_stemmi": "FotMob",
  "classifica": {
-  "aggiornata": "2026-12-06",
+  "aggiornata": "2026-12-07",
   "fonte": "FotMob",
   "righe": [
    {
@@ -356,6 +356,17 @@
    },
    {
     "pos": 3,
+    "squadra": "Monopoli",
+    "g": 17,
+    "v": 8,
+    "n": 5,
+    "p": 4,
+    "gf": 19,
+    "gs": 12,
+    "pt": 29
+   },
+   {
+    "pos": 4,
     "squadra": "Audace Cerignola",
     "g": 17,
     "v": 8,
@@ -364,17 +375,6 @@
     "gf": 29,
     "gs": 21,
     "pt": 27
-   },
-   {
-    "pos": 4,
-    "squadra": "Monopoli",
-    "g": 16,
-    "v": 7,
-    "n": 5,
-    "p": 4,
-    "gf": 17,
-    "gs": 12,
-    "pt": 26
    },
    {
     "pos": 5,
@@ -522,12 +522,12 @@
    {
     "pos": 18,
     "squadra": "Giugliano",
-    "g": 16,
+    "g": 17,
     "v": 5,
     "n": 1,
-    "p": 10,
+    "p": 11,
     "gf": 21,
-    "gs": 40,
+    "gs": 42,
     "pt": 16
    },
    {
