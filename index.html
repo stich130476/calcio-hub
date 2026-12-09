@@ -3160,7 +3160,8 @@ function rkFull(m, slug, map){
 }
 async function rkFill(m, slug, ev){
   const L = BY[slug];
-  if (!L || (L.cup && !L.tbl) || L.euro || slug === "ita.3") return;
+  if (!L || (L.cup && !L.tbl) || slug === "ita.3") return;
+  if (L.euro && !(m.date.getMonth() >= 8 || m.date.getMonth() === 0)) return;   // 6.23: coppe europee solo nella fase a girone unico (settembre–gennaio)
   let o = RK.get(slug);
   if (!o || Date.now() - o.t > 15 * 60e3 || !o.base.has(String(m.home.id))){
     const r = await tableFor(slug, m.home.id); if (!r || !r.map.has(String(m.away.id))) return;
@@ -3403,7 +3404,7 @@ async function openMatch(slug, id, again){
     let extra = "";
     if (kind === "sub"){
       const mm = /([^.,]+?) replaces ([^.,]+)/i.exec(k.text || "");
-      if (mm) ppl = [mm[1].replace(/^.*Substitution,?\s*[^.]*\.\s*/i, "").trim(), mm[2].trim()];
+      if (mm) ppl = [mm[1].replace(/^.*Substitution,?\s*[^.]*\.\s*/i, "").trim(), mm[2].replace(/\s+because\b.*$/i, "").trim()];
       extra = ppl[1] ? "Esce " + ppl[1] : "";
     }
     let extraName = "";
@@ -3412,7 +3413,7 @@ async function openMatch(slug, id, again){
     if (kind === "rc" && /second|yellow/.test(t)) extra = "Doppia ammonizione";
     const teamId = k.team && String(k.team.id);
     const isHome = teamId === homeId;
-    return { kind, min:(k.clock && k.clock.displayValue) || "", who:ppl[0] || k.shortText || "", tapWho:!!ppl[0], extra, extraName, teamId, isHome, period:(k.period && k.period.number) || 0 };
+    return { kind, min:(k.clock && k.clock.displayValue) || "", who:ppl[0] || k.shortText || "", tapWho:!!ppl[0], extra, extraName, inj:kind === "sub" && /injur/i.test(k.text || ""), teamId, isHome, period:(k.period && k.period.number) || 0 };
   }).filter(Boolean).sort((a,b) => minNum(a.min) - minNum(b.min));
   if (evs.length) html += timelineHtml(evs, m);
   if (evs.length){
@@ -3421,7 +3422,7 @@ async function openMatch(slug, id, again){
       const half = minNum(e.min) <= 45.99 && e.period <= 1 ? 1 : (e.period >= 3 || minNum(e.min) > 90.99 ? 3 : 2);
       if (half !== lastHalf){ rows += `<div class="evsep">${half === 1 ? "Primo tempo" : half === 2 ? "Secondo tempo" : "Supplementari"}</div>`; lastHalf = half; }
       const icon = e.kind === "goal" ? `<span class="ico">${BALL}</span>` : e.kind === "sub" ? `<span class="ico sub">${SUBICO}</span>` : `<span class="ico ${e.kind}"><i></i></span>`;
-      const who = `<div class="who"><b>${e.tapWho ? evTap(e.who, e.teamId) : esc(e.who)}</b>${e.extra || e.extraName ? `<small>${esc(e.extra)}${e.extraName ? evTap(e.extraName, e.teamId) : ""}</small>` : ""}</div>`;
+      const who = `<div class="who"><b>${e.tapWho ? evTap(e.who, e.teamId) : esc(e.who)}</b>${e.extra || e.extraName ? `<small>${esc(e.extra)}${e.extraName ? evTap(e.extraName, e.teamId) : ""}${e.inj ? " · infortunio" : ""}</small>` : ""}</div>`;
       rows += `<div class="ev ${e.kind === "goal" ? "goal" : e.kind === "sub" ? "subev" : ""}">
         <div class="hs">${e.isHome ? who + icon : ""}</div><div class="min">${esc(e.min)}</div><div class="as">${!e.isHome ? icon + who : ""}</div></div>`;
     }
@@ -5401,10 +5402,11 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.22", APP_DATE = "6 dicembre 2026";
+const APP_VER = "6.23", APP_DATE = "9 dicembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
+  ["6.23", "9 dicembre 2026", ["Champions, Europa e Conference League: nella scheda della partita ci sono la posizione delle squadre e la classifica live, come nei campionati.", "Cambi: niente più testo in inglese (\"because…\"); se il giocatore esce per infortunio è scritto in italiano."]],
   ["6.22", "7 dicembre 2026", ["Formazioni a schermo intero nell'app aperta dalla Home: il campo arriva fino in fondo allo schermo, senza la fascia vuota sotto."]],
   ["6.21", "7 dicembre 2026", ["Formazioni a schermo intero: tutto un po' più in basso, la riga in alto più leggibile e il campo che occupa lo spazio fino in fondo allo schermo."]],
   ["6.20", "6 dicembre 2026", ["Formazioni a schermo intero più ariose: le facce si adattano allo spazio e, con moduli a cinque linee come il 4-2-3-1, le linee si allargano per non sovrapporsi."]],
