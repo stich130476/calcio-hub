@@ -1,12 +1,14 @@
-// Calcio Hub · Formazioni ufficiali — versione 1.4 (5 dicembre 2026)
+// Calcio Hub · Formazioni ufficiali — versione 1.5 (9 dicembre 2026)
 // Stefano Fasolato 🖤💙
 //
 // Cosa fa: quando escono le formazioni ufficiali di una partita delle tue squadre,
 // manda una notifica: "Formazioni ufficiali · Inter–Genoa (Coppa Italia)".
 // Il controllo lo fa il widget di questo script: mettilo sulla Home, nella vista Oggi
 // o sul blocco schermo. Toccando lo script dentro Scriptable si apre il menu delle squadre.
+// 1.5: le formazioni si cercano su due fonti, ESPN e FotMob (FotMob di solito le pubblica prima):
+// la notifica parte dalla prima che le ha.
 
-const VERSIONE = "1.4";
+const VERSIONE = "1.5";
 const API = "https://site.api.espn.com/apis/site/v2/sports/soccer";
 const APP = "https://stich130476.github.io/calcio-hub/";
 const KEY = "calciohub.formazioni";
@@ -24,22 +26,71 @@ const PAESI = {
 const EUROPA = [["uefa.champions", "Champions League"], ["uefa.europa", "Europa League"], ["uefa.europa.conf", "Conference League"], ["uefa.super_cup", "Supercoppa UEFA"]];
 const NOMI = { "inter milan": "Inter", "internazionale": "Inter", "fc internazionale milano": "Inter", "spurs": "Tottenham" };
 const nome = n => NOMI[(n || "").toLowerCase()] || n || "?";
+// Codici FotMob delle stesse competizioni (le supercoppe non ci sono: lì resta solo ESPN)
+const FM = { "ita.1": 55, "ita.2": 86, "ita.coppa_italia": 141, "eng.1": 47, "eng.2": 48, "eng.fa": 132, "eng.league_cup": 133,
+  "esp.1": 87, "esp.2": 140, "esp.copa_del_rey": 138, "ger.1": 54, "ger.2": 146, "ger.dfb_pokal": 209, "fra.1": 53, "fra.2": 110,
+  "fra.coupe_de_france": 134, "sco.1": 64, "sco.tennents": 137, "sco.cis": 180, "ned.1": 57, "ned.cup": 235,
+  "uefa.champions": 42, "uefa.europa": 73, "uefa.europa.conf": 10216 };
 
 function leggi() {
   let c = null;
   try { if (Keychain.contains(KEY)) c = JSON.parse(Keychain.get(KEY)); } catch (e) {}
   if (!c || !c.squadre) c = { squadre: [{ id: "110", nome: "Inter", paese: "ita" }], avvisate: {} };
   if (!c.avvisate) c.avvisate = {};
+  if (!c.fm) c.fm = {};
   return c;
 }
 function salva(c) {
   const limite = Date.now() - 3 * 86400e3;                // dimentica gli avvisi più vecchi di 3 giorni
   for (const k in c.avvisate) if (c.avvisate[k] < limite) delete c.avvisate[k];
+  for (const k in c.fm) if (!c.fm[k] || c.fm[k].t < limite) delete c.fm[k];
   Keychain.set(KEY, JSON.stringify(c));
 }
 async function json(url) {
   const r = new Request(url); r.timeoutInterval = 8;
   try { return await r.loadJSON(); } catch (e) { return null; }
+}
+// Pagine FotMob: i dati stanno nella pagina stessa (__NEXT_DATA__)
+async function pagina(url) {
+  const r = new Request(url); r.timeoutInterval = 10; r.headers = { "User-Agent": "Mozilla/5.0" };
+  try {
+    const h = await r.loadString();
+    const m = /<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.exec(h || "");
+    return m ? JSON.parse(m[1]) : null;
+  } catch (e) { return null; }
+}
+const pulito = s => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]+/g, " ").trim();
+function simile(a, b) {
+  a = pulito(a); b = pulito(b); if (!a || !b) return false;
+  if (a.includes(b) || b.includes(a)) return true;                       // "Internazionale" / "Inter", "Borussia Dortmund" / "Dortmund"
+  const wb = b.split(" ");
+  return a.split(" ").some(w => w.length >= 4 && wb.includes(w));
+}
+// Trova (una volta sola, poi la ricorda) la pagina FotMob della partita ESPN
+async function fmPartita(p, c) {
+  if (c.fm[p.id]) return c.fm[p.id].u;
+  const lid = FM[p.sl]; if (!lid) return null;
+  const d = await pagina(`https://www.fotmob.com/leagues/${lid}/fixtures`); if (!d) return null;
+  let trovata = null;
+  const giro = o => {
+    if (trovata || !o || typeof o !== "object") return;
+    if (typeof o.pageUrl === "string" && o.pageUrl.startsWith("/matches/") && o.home && o.away) {
+      const t = new Date((o.status && o.status.utcTime) || o.utcTime || 0);
+      if (Math.abs(t - p.data) < 3 * 3600e3 && simile(o.home.name, p.casaN) && simile(o.away.name, p.ospiteN)) { trovata = o.pageUrl; return; }
+    }
+    for (const k in o) giro(o[k]);
+  };
+  giro(d);
+  if (trovata) c.fm[p.id] = { u: trovata, t: Date.now() };
+  return trovata;
+}
+// Squadre con la formazione ufficiale (11 titolari) secondo FotMob; le "probabili" non contano
+async function fmUscite(p, c) {
+  const u = await fmPartita(p, c); if (!u) return [];
+  const d = await pagina("https://www.fotmob.com" + u.split("#")[0] + "?t=" + Date.now());   // ?t=: sempre la pagina fresca
+  const lu = d && d.props && d.props.pageProps && d.props.pageProps.content && d.props.pageProps.content.lineup;
+  if (!lu || lu.lineupType !== "standard") return [];
+  return [lu.homeTeam, lu.awayTeam].filter(t => t && (t.starters || []).length >= 11).map(t => nome(t.name));
 }
 // apre Calcio Hub (script CalcioHub di Scriptable) sulla scheda della partita
 const apri = p => p ? `scriptable:///run/CalcioHub?sl=${encodeURIComponent(p.sl)}&ev=${encodeURIComponent(p.id)}` : "scriptable:///run/CalcioHub";
@@ -65,6 +116,7 @@ async function prossime(c) {
         const st = ((((e.competitions || [])[0] || {}).status || e.status || {}).type || {}).state || "pre";
         if (!out.some(x => x.id === e.id))
           out.push({ id: e.id, sl, comp, data: new Date(e.date), stato: st,
+                     casaN: (h.team || {}).displayName || "", ospiteN: (a.team || {}).displayName || "",
                      casa: nome((h.team || {}).shortDisplayName || (h.team || {}).displayName),
                      ospite: nome((a.team || {}).shortDisplayName || (a.team || {}).displayName) });
       }
@@ -85,11 +137,19 @@ async function controlla(c) {
     // basta che una delle due sia completa (11 titolari)
     const uscite = ((j && j.rosters) || []).filter(r => (r.roster || []).filter(x => x.starter).length >= 11);
     const mia = uscite.find(r => mie.has(String((r.team || {}).id))) || uscite[0];
-    if (!uscite.length) continue;
+    let squadre = uscite.map(r => nome(((r.team || {}).shortDisplayName) || ((r.team || {}).displayName)));
+    let chi = mia ? nome(((mia.team || {}).shortDisplayName) || ((mia.team || {}).displayName)) : "";
+    // 1.5: se ESPN non le ha ancora, si guarda FotMob (solo nell'ultima ora e mezza prima del calcio d'inizio)
+    if (!squadre.length && manca < 90 * 60e3) {
+      squadre = await fmUscite(p, c).catch(() => []);
+      const mio = c.squadre.find(s => squadre.some(n => simile(n, s.nome)));
+      chi = mio ? squadre.find(n => simile(n, mio.nome)) : squadre[0];
+    }
+    if (!squadre.length) continue;
     const n = new Notification();
     n.title = "Formazioni ufficiali";
-    n.body = uscite.length === 2 ? `${p.casa}–${p.ospite} (${p.comp})`
-      : `${p.casa}–${p.ospite} (${p.comp}) · uscita la formazione ${nome(((mia.team || {}).shortDisplayName) || ((mia.team || {}).displayName))}`;
+    n.body = squadre.length >= 2 ? `${p.casa}–${p.ospite} (${p.comp})`
+      : `${p.casa}–${p.ospite} (${p.comp}) · uscita la formazione ${chi}`;
     n.subtitle = "Calcio Hub";
     n.openURL = apri(p);                       // 1.2: apre Calcio Hub direttamente sulla partita
     n.threadIdentifier = "calciohub-formazioni";
