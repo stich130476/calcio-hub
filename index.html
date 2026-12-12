@@ -3321,7 +3321,42 @@ function makeSheet(id, z, label){
     <div id="${id}B"><div class="skel" style="height:160px"></div><div class="skel"></div><div class="skel"></div></div></div>`;
   document.body.appendChild(o); document.body.classList.add("lock");
   o.addEventListener("click", e => { if (e.target === o || e.target.closest(".close")) removeSheet(id); });
+  swipeClose(o, id);
   return $("#" + id + "B");
+}
+/* 6.24: trascinando in giù la scheda (quando è già in cima) si chiude, come le schede di iOS; resta quella sotto */
+function swipeClose(o, id){
+  const ms = o.querySelector(".ms"); if (!ms) return;
+  let y0 = null, x0 = 0, dy = 0, t0 = 0, drag = false;
+  ms.addEventListener("touchstart", e => {
+    if (e.touches.length !== 1){ y0 = null; return; }
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; drag = false; t0 = Date.now();
+  }, { passive:true });
+  ms.addEventListener("touchmove", e => {
+    if (y0 === null) return;
+    const t = e.touches[0], d = t.clientY - y0, dx = t.clientX - x0;
+    if (!drag){
+      if (ms.scrollTop > 0 || d < -4 || Math.abs(dx) > Math.abs(d) + 4 || e.target.closest(".hs, .hscroll, input, textarea, select")){ if (Math.abs(d) > 4 || Math.abs(dx) > 4) y0 = null; return; }
+      if (d < 8) return;
+      drag = true; y0 = t.clientY; t0 = Date.now(); ms.style.transition = "none";
+    }
+    dy = Math.max(0, t.clientY - y0);
+    e.preventDefault();
+    ms.style.transform = `translateY(${dy}px)`;
+  }, { passive:false });
+  const fine = () => {
+    if (!drag){ y0 = null; return; }
+    const v = dy / Math.max(1, Date.now() - t0);
+    drag = false; y0 = null;
+    if (dy > 130 || (dy > 50 && v > .55)){
+      ms.style.transition = "transform .22s ease-in"; ms.style.transform = "translateY(105%)";
+      o.style.transition = "opacity .22s"; o.style.opacity = "0";
+      setTimeout(() => removeSheet(id), 210);
+    } else {
+      ms.style.transition = "transform .28s cubic-bezier(.2,.8,.2,1)"; ms.style.transform = "";
+    }
+  };
+  ms.addEventListener("touchend", fine); ms.addEventListener("touchcancel", fine);
 }
 function removeSheet(id){
   const o = document.getElementById(id); if (o) o.remove();
@@ -5402,10 +5437,11 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.23", APP_DATE = "9 dicembre 2026";
+const APP_VER = "6.24", APP_DATE = "12 dicembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
+  ["6.24", "12 dicembre 2026", ["Le schede (partita, squadra, ricerca…) si chiudono anche trascinandole in giù dall'alto, come su iPhone: non serve più toccare la X. Se ce n'è una sotto, resta aperta quella."]],
   ["6.23", "9 dicembre 2026", ["Champions, Europa e Conference League: nella scheda della partita ci sono la posizione delle squadre e la classifica live, come nei campionati.", "Cambi: niente più testo in inglese (\"because…\"); se il giocatore esce per infortunio è scritto in italiano."]],
   ["6.22", "7 dicembre 2026", ["Formazioni a schermo intero nell'app aperta dalla Home: il campo arriva fino in fondo allo schermo, senza la fascia vuota sotto."]],
   ["6.21", "7 dicembre 2026", ["Formazioni a schermo intero: tutto un po' più in basso, la riga in alto più leggibile e il campo che occupa lo spazio fino in fondo allo schermo."]],
