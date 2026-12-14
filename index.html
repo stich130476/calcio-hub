@@ -249,14 +249,27 @@ tr.fav td{background:rgba(255,201,77,.09)}
 tr.fav .tm span{color:var(--gold)}
 tr.itr .tm > span:not(.spot){color:var(--gold)}
 .x{display:none}
-/* 6.26: vittorie, pareggi e sconfitte sempre visibili; su iPhone in verticale i gol fatti:subiti stanno sotto la differenza reti */
-td.vnp,th.vnp{padding-left:3px;padding-right:3px}
-th.vnp.v{color:#2ee6a6} th.vnp.l{color:#ff5c6c}
-html[data-theme="light"] th.vnp.v{color:#0b8a5c} html[data-theme="light"] th.vnp.l{color:#c42a48}
-td.dr{line-height:1.05}
-td.dr .gfs{display:block;font:600 10.5px var(--f-num);color:var(--mute);margin-top:2px}
-@media (max-width:599px){ .gcol{display:none} .tm{gap:7px} .tm span{max-width:28vw} td,th{padding-left:3px;padding-right:3px} td{font-size:13.5px} td.vnp,th.vnp{padding-left:2px;padding-right:2px} td.pos{padding-left:8px;width:34px} td.pts{padding-right:10px;font-size:16px} th{letter-spacing:.04em} }
-@media (max-width:380px){ .tm span{max-width:24vw} td,th{padding-left:2px;padding-right:2px} td.pos{padding-left:6px;width:30px} .tm .crest{width:20px;height:20px} }
+/* 6.27: classifica più ordinata: colonne numeriche tutte uguali e centrate, colori sobri, punti in evidenza su una fascia */
+table.clf th.nm, table.clf td.nm{width:30px;padding-left:2px;padding-right:2px;text-align:center}
+table.clf td.nm{font:500 14.5px var(--f-num);color:var(--fg2)}
+table.clf td.gx{color:var(--mute)}
+table.clf td.dr{font-weight:600}
+table.clf td.dr.p{color:#7fe3b8} table.clf td.dr.n{color:#ff8a9a}
+html[data-theme="light"] table.clf td.dr.p{color:#0b8a5c} html[data-theme="light"] table.clf td.dr.n{color:#c42a48}
+table.clf th.pts, table.clf td.pts{width:44px;background:rgba(255,255,255,.05)}
+table.clf td.pts{font:800 19px var(--f-num);color:var(--fg);padding-right:4px}
+table.clf th.pts{color:var(--fg2)}
+table.clf td{padding-top:10px;padding-bottom:10px}
+html[data-theme="light"] table.clf th.pts, html[data-theme="light"] table.clf td.pts{background:rgba(20,40,90,.05)}
+@media (max-width:599px){
+  table.clf .gcol{display:none}
+  table.clf .tm{gap:6px} table.clf .tm .spot{width:24px;height:24px;margin:0} table.clf .tm .crest{width:22px;height:22px}
+  table.clf .tm span{font-size:14.5px;max-width:calc(100vw - 318px)}
+  table.clf td.pos{padding-left:6px;padding-right:2px;width:30px}
+  table.clf th.nm, table.clf td.nm{width:23px;padding-left:1px;padding-right:1px} table.clf td.nm{font-size:14px}
+  table.clf th.dr, table.clf td.dr{width:32px}
+  table.clf th.pts, table.clf td.pts{width:38px} table.clf td.pts{font-size:18px;padding-right:3px}
+}
 .legend{display:flex;flex-wrap:wrap;gap:8px 16px;padding:11px 14px 14px;font-size:12px;color:var(--fg2);border-top:1px solid var(--line)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 
@@ -629,8 +642,7 @@ html.ballstill .tlogo.ball .bimg{opacity:1;animation:ballfloat 4.5s ease-in-out 
 .rkr .drc em{font-style:normal}
 .rkr .drc small{font:600 10.5px var(--f-num);color:var(--mute);margin-top:2px;letter-spacing:.02em}
 .rkr:not(.hd) .v, .rkr:not(.hd) .l{color:var(--fg2)}
-.rkr.hd .v{color:#2ee6a6} .rkr.hd .l{color:#ff5c6c}
-html[data-theme="light"] .rkr.hd .v{color:#0b8a5c} html[data-theme="light"] .rkr.hd .l{color:#c42a48}
+
 @media (min-width:600px){
   .rkr{grid-template-columns:44px minmax(0,1fr) 44px 34px 32px 32px 32px 44px 36px 46px;column-gap:6px;padding:9px 16px}
   .rkr .gx{display:block}
@@ -761,8 +773,10 @@ td.frm{white-space:nowrap}
 /* ---------- Schermi larghi ---------- */
 @media (min-width:600px){
   .x{display:table-cell}
-  td.dr .gfs{display:none}
-  td.vnp,th.vnp{padding-left:6px;padding-right:6px}
+  table.clf th.nm, table.clf td.nm{width:44px}
+  table.clf td.nm{font-size:15.5px}
+  table.clf th.pts, table.clf td.pts{width:56px}
+  table.clf td.pts{font-size:20px}
   .tm span{max-width:none}
   .cards{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
   .pl .nums .x2{display:block}
@@ -2976,13 +2990,13 @@ async function viewTab(){
       return `<tr class="${favIds.has(String(x.t.id)) ? "fav" : ""}${itr}${lvc}" data-cal="${esc(String(x.t.id))}" data-sl="${esc(L.s)}" data-nm="${esc(x.t.displayName || "")}" data-lg="${esc(logo)}">
         <td class="pos"><span class="rk${z ? " z" : ""}" style="--zc:${z ? ZINFO[z[2]][1] : "transparent"}">${pos}</span>${mv}</td>
         <td class="l"><div class="tm"><span class="spot">${crest(logo, x.t.displayName)}</span><span>${esc(x.t.shortDisplayName || x.t.displayName)}</span>${chip}</div></td>
-        <td class="gcol">${n(x.st.gamesPlayed)}</td><td class="vnp">${n(x.st.wins)}</td><td class="vnp">${n(x.st.ties)}</td><td class="vnp">${n(x.st.losses)}</td>
-        <td class="x">${n(x.st.pointsFor)}</td><td class="x">${n(x.st.pointsAgainst)}</td>
-        <td class="dr ${dr > 0 ? "p" : dr < 0 ? "n" : ""}">${dr > 0 ? "+" + dr : n(dr)}<small class="gfs">${n(x.st.pointsFor)}:${n(x.st.pointsAgainst)}</small></td><td class="pts">${n(x.st.points)}</td>
+        <td class="nm gcol">${n(x.st.gamesPlayed)}</td><td class="nm">${n(x.st.wins)}</td><td class="nm">${n(x.st.ties)}</td><td class="nm">${n(x.st.losses)}</td>
+        <td class="nm x gx">${n(x.st.pointsFor)}</td><td class="nm x gx">${n(x.st.pointsAgainst)}</td>
+        <td class="nm dr ${dr > 0 ? "p" : dr < 0 ? "n" : ""}">${dr > 0 ? "+" + dr : n(dr)}</td><td class="nm pts">${n(x.st.points)}</td>
         <td class="x frm" data-t="${esc(String(x.t.id))}"></td></tr>`;
     }).join("");
     return `<section${g.ita ? ' id="grita"' : ""}>${groups.length > 1 ? band(Object.assign({}, L, { n:g.name })) : ""}
-      <div class="tbl-wrap"><table><thead><tr><th>#</th><th class="l">Squadra</th><th class="gcol">G</th><th class="vnp v">V</th><th class="vnp">N</th><th class="vnp l">P</th><th class="x">GF</th><th class="x">GS</th><th>DR</th><th>Pt</th><th class="x">Ultime 5 <small class="fdl">${esc(L.sh || L.n)}</small></th></tr></thead>
+      <div class="tbl-wrap"><table class="clf"><thead><tr><th>#</th><th class="l">Squadra</th><th class="nm gcol">G</th><th class="nm">V</th><th class="nm">N</th><th class="nm">P</th><th class="nm x gx">GF</th><th class="nm x gx">GS</th><th class="nm dr">DR</th><th class="nm pts">Pt</th><th class="x">Ultime 5 <small class="fdl">${esc(L.sh || L.n)}</small></th></tr></thead>
       <tbody>${body}</tbody></table></div></section>`;
   }).join("");
   const legend = used.size ? `<div class="legend">${[...used].map(k => `<span><i style="background:${ZINFO[k][1]}"></i>${ZINFO[k][0]}</span>`).join("")}</div>` : "";
@@ -5468,10 +5482,11 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.26", APP_DATE = "14 dicembre 2026";
+const APP_VER = "6.27", APP_DATE = "14 dicembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
+  ["6.27", "14 dicembre 2026", ["Classifica più elegante e ordinata: colonne allineate e centrate, colori più sobri, punti più grandi su una fascia in evidenza; ordine classico G · V · N · P · GF · GS · DR · Pt."]],
   ["6.26", "14 dicembre 2026", ["Classifiche della sezione Classifica: vittorie, pareggi e sconfitte sempre visibili anche su iPhone in verticale, con i gol fatti e subiti sotto la differenza reti; in orizzontale, su iPad e computer tutto in colonne."]],
   ["6.25", "14 dicembre 2026", ["Classifica nella scheda della partita: ci sono anche vittorie, pareggi e sconfitte, e i gol fatti e subiti (su iPhone sotto la differenza reti, su iPad e computer in colonne proprie)."]],
   ["6.24", "12 dicembre 2026", ["Le schede (partita, squadra, ricerca…) si chiudono anche trascinandole in giù dall'alto, come su iPhone: non serve più toccare la X. Se ce n'è una sotto, resta aperta quella."]],
