@@ -249,6 +249,14 @@ tr.fav td{background:rgba(255,201,77,.09)}
 tr.fav .tm span{color:var(--gold)}
 tr.itr .tm > span:not(.spot){color:var(--gold)}
 .x{display:none}
+/* 6.26: vittorie, pareggi e sconfitte sempre visibili; su iPhone in verticale i gol fatti:subiti stanno sotto la differenza reti */
+td.vnp,th.vnp{padding-left:3px;padding-right:3px}
+th.vnp.v{color:#2ee6a6} th.vnp.l{color:#ff5c6c}
+html[data-theme="light"] th.vnp.v{color:#0b8a5c} html[data-theme="light"] th.vnp.l{color:#c42a48}
+td.dr{line-height:1.05}
+td.dr .gfs{display:block;font:600 10.5px var(--f-num);color:var(--mute);margin-top:2px}
+@media (max-width:599px){ .gcol{display:none} .tm{gap:7px} .tm span{max-width:28vw} td,th{padding-left:3px;padding-right:3px} td{font-size:13.5px} td.vnp,th.vnp{padding-left:2px;padding-right:2px} td.pos{padding-left:8px;width:34px} td.pts{padding-right:10px;font-size:16px} th{letter-spacing:.04em} }
+@media (max-width:380px){ .tm span{max-width:24vw} td,th{padding-left:2px;padding-right:2px} td.pos{padding-left:6px;width:30px} .tm .crest{width:20px;height:20px} }
 .legend{display:flex;flex-wrap:wrap;gap:8px 16px;padding:11px 14px 14px;font-size:12px;color:var(--fg2);border-top:1px solid var(--line)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 
@@ -753,6 +761,8 @@ td.frm{white-space:nowrap}
 /* ---------- Schermi larghi ---------- */
 @media (min-width:600px){
   .x{display:table-cell}
+  td.dr .gfs{display:none}
+  td.vnp,th.vnp{padding-left:6px;padding-right:6px}
   .tm span{max-width:none}
   .cards{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
   .pl .nums .x2{display:block}
@@ -2966,22 +2976,22 @@ async function viewTab(){
       return `<tr class="${favIds.has(String(x.t.id)) ? "fav" : ""}${itr}${lvc}" data-cal="${esc(String(x.t.id))}" data-sl="${esc(L.s)}" data-nm="${esc(x.t.displayName || "")}" data-lg="${esc(logo)}">
         <td class="pos"><span class="rk${z ? " z" : ""}" style="--zc:${z ? ZINFO[z[2]][1] : "transparent"}">${pos}</span>${mv}</td>
         <td class="l"><div class="tm"><span class="spot">${crest(logo, x.t.displayName)}</span><span>${esc(x.t.shortDisplayName || x.t.displayName)}</span>${chip}</div></td>
-        <td>${n(x.st.gamesPlayed)}</td><td class="x">${n(x.st.wins)}</td><td class="x">${n(x.st.ties)}</td><td class="x">${n(x.st.losses)}</td>
+        <td class="gcol">${n(x.st.gamesPlayed)}</td><td class="vnp">${n(x.st.wins)}</td><td class="vnp">${n(x.st.ties)}</td><td class="vnp">${n(x.st.losses)}</td>
         <td class="x">${n(x.st.pointsFor)}</td><td class="x">${n(x.st.pointsAgainst)}</td>
-        <td class="dr ${dr > 0 ? "p" : dr < 0 ? "n" : ""}">${dr > 0 ? "+" + dr : n(dr)}</td><td class="pts">${n(x.st.points)}</td>
+        <td class="dr ${dr > 0 ? "p" : dr < 0 ? "n" : ""}">${dr > 0 ? "+" + dr : n(dr)}<small class="gfs">${n(x.st.pointsFor)}:${n(x.st.pointsAgainst)}</small></td><td class="pts">${n(x.st.points)}</td>
         <td class="x frm" data-t="${esc(String(x.t.id))}"></td></tr>`;
     }).join("");
     return `<section${g.ita ? ' id="grita"' : ""}>${groups.length > 1 ? band(Object.assign({}, L, { n:g.name })) : ""}
-      <div class="tbl-wrap"><table><thead><tr><th>#</th><th class="l">Squadra</th><th>G</th><th class="x">V</th><th class="x">N</th><th class="x">P</th><th class="x">GF</th><th class="x">GS</th><th>DR</th><th>Pt</th><th class="x">Ultime 5 <small class="fdl">${esc(L.sh || L.n)}</small></th></tr></thead>
+      <div class="tbl-wrap"><table><thead><tr><th>#</th><th class="l">Squadra</th><th class="gcol">G</th><th class="vnp v">V</th><th class="vnp">N</th><th class="vnp l">P</th><th class="x">GF</th><th class="x">GS</th><th>DR</th><th>Pt</th><th class="x">Ultime 5 <small class="fdl">${esc(L.sh || L.n)}</small></th></tr></thead>
       <tbody>${body}</tbody></table></div></section>`;
   }).join("");
   const legend = used.size ? `<div class="legend">${[...used].map(k => `<span><i style="background:${ZINFO[k][1]}"></i>${ZINFO[k][0]}</span>`).join("")}</div>` : "";
   if (L.s === "ita.3"){
-    $("#tbl").innerHTML = `<div class="sheet">${html}${legend}</div><p class="note">${u23Fonti(r)}${r.notes ? " " + esc(r.notes) + "." : ""}<br>Ruota il telefono per vittorie, pareggi, sconfitte e gol.</p>`;
+    $("#tbl").innerHTML = `<div class="sheet">${html}${legend}</div><p class="note">${u23Fonti(r)}${r.notes ? " " + esc(r.notes) + "." : ""}<br>Ruota il telefono per vedere gol fatti e subiti in colonna.</p>`;
     return;
   }
   const lvHead = anyLive ? `<div class="lvhead"><span class="lvdot"></span><div><b>Classifica live</b><span>Calcolata coi risultati delle partite in corso · diventa ufficiale a fine partita</span></div></div>` : "";
-  $("#tbl").innerHTML = `${lvHead}<div class="sheet">${html}${legend}</div><p class="note">Ruota il telefono per vedere vittorie, pareggi, sconfitte, gol e forma recente.</p>`;
+  $("#tbl").innerHTML = `${lvHead}<div class="sheet">${html}${legend}</div><p class="note">Ruota il telefono per vedere gol fatti e subiti in colonna e la forma recente.</p>`;
   fillForm(L.s);
   const gi = document.getElementById("grita");               // si apre direttamente sul girone dell'Italia
   if (gi && !viewTab.kept){ const mn = $("#main"); if (mn) mn.scrollTo({ top:Math.max(0, gi.getBoundingClientRect().top - mn.getBoundingClientRect().top + mn.scrollTop - 12) }); }
@@ -5458,10 +5468,11 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.25", APP_DATE = "14 dicembre 2026";
+const APP_VER = "6.26", APP_DATE = "14 dicembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
+  ["6.26", "14 dicembre 2026", ["Classifiche della sezione Classifica: vittorie, pareggi e sconfitte sempre visibili anche su iPhone in verticale, con i gol fatti e subiti sotto la differenza reti; in orizzontale, su iPad e computer tutto in colonne."]],
   ["6.25", "14 dicembre 2026", ["Classifica nella scheda della partita: ci sono anche vittorie, pareggi e sconfitte, e i gol fatti e subiti (su iPhone sotto la differenza reti, su iPad e computer in colonne proprie)."]],
   ["6.24", "12 dicembre 2026", ["Le schede (partita, squadra, ricerca…) si chiudono anche trascinandole in giù dall'alto, come su iPhone: non serve più toccare la X. Se ce n'è una sotto, resta aperta quella."]],
   ["6.23", "9 dicembre 2026", ["Champions, Europa e Conference League: nella scheda della partita ci sono la posizione delle squadre e la classifica live, come nei campionati.", "Cambi: niente più testo in inglese (\"because…\"); se il giocatore esce per infortunio è scritto in italiano."]],
