@@ -614,7 +614,21 @@ html.ballstill .tlogo.ball .bimg{opacity:1;animation:ballfloat 4.5s ease-in-out 
 .rkchip b{color:#fff;font-weight:800;font-size:15px}
 .rkchip[aria-expanded="true"]{border-color:#7fb2ff;background:rgba(40,70,130,.6)}
 .sheet.rkt{padding:6px 0 4px}
-.rkr{display:grid;grid-template-columns:44px 1fr 44px 36px 48px;align-items:center;gap:6px;padding:9px 16px;border-top:1px solid var(--line)}
+.rkr{display:grid;grid-template-columns:34px minmax(0,1fr) 28px 21px 19px 19px 19px 40px;align-items:center;column-gap:4px;padding:9px 10px;border-top:1px solid var(--line)}
+@media (max-width:599px){ .rkr span{font-size:14px} .rkr .pt{font-size:16px} .rkn{gap:6px!important} .rkn .crest{width:22px;height:22px} .rkn b{font-size:14.5px} }
+.rkr .gx{display:none}
+.rkr .drc{display:flex!important;flex-direction:column;align-items:center;line-height:1.05}
+.rkr .drc em{font-style:normal}
+.rkr .drc small{font:600 10.5px var(--f-num);color:var(--mute);margin-top:2px;letter-spacing:.02em}
+.rkr:not(.hd) .v, .rkr:not(.hd) .l{color:var(--fg2)}
+.rkr.hd .v{color:#2ee6a6} .rkr.hd .l{color:#ff5c6c}
+html[data-theme="light"] .rkr.hd .v{color:#0b8a5c} html[data-theme="light"] .rkr.hd .l{color:#c42a48}
+@media (min-width:600px){
+  .rkr{grid-template-columns:44px minmax(0,1fr) 44px 34px 32px 32px 32px 44px 36px 46px;column-gap:6px;padding:9px 16px}
+  .rkr .gx{display:block}
+  .rkr .gx.sep{border-left:1px solid var(--line);padding-left:6px}
+  .rkr .drc small{display:none}
+}
 .rkr.hd{border-top:0;padding-top:6px;padding-bottom:2px;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .rkr span{text-align:center;font:600 15px var(--f-num);color:var(--fg2);font-variant-numeric:tabular-nums}
 .rkr.hd span{font:inherit}
@@ -3133,6 +3147,14 @@ function rkChip(tid, slug){
   const open = rkIsOpen();
   return `<button class="rkchip press${st.lv ? " lvk" : ""}" type="button" data-rkc aria-expanded="${open}"><i style="background:${rkZone(slug, st.rank)}"></i><b>${st.rank}°</b><span>· ${st.points ?? "–"} pt</span></button>`;
 }
+/* 6.25: righe della classifica nella scheda partita con vittorie, pareggi, sconfitte e gol fatti/subiti.
+   Su iPhone in verticale i gol stanno sotto la differenza reti; dai 600 punti in su hanno colonne proprie. */
+const RK_HEAD = `<div class="rkr hd"><span></span><span></span><span>Pt</span><span>G</span><span class="v">V</span><span>N</span><span class="l">P</span><span class="gx sep">GF</span><span class="gx">GS</span><span>DR</span></div>`;
+function rkRow(t, st, slug, cls){
+  const n = v => v == null || isNaN(v) ? "–" : v;
+  const gf = st.pointsFor, gs = st.pointsAgainst, d = st.pointDifferential ?? ((gf ?? 0) - (gs ?? 0));
+  return `<div class="rkr${cls || ""}"><span class="rkp" style="--zc:${rkZone(slug, st.rank)}">${st.rank}</span><span class="rkn">${crest(t.logo || "", t.name || "")}<b>${esc(t.name || "")}</b></span><span class="pt">${n(st.points)}</span><span>${n(st.gamesPlayed)}</span><span class="v">${n(st.wins)}</span><span>${n(st.ties)}</span><span class="l">${n(st.losses)}</span><span class="gx sep">${n(gf)}</span><span class="gx">${n(gs)}</span><span class="drc"><em class="${d > 0 ? "p" : d < 0 ? "n" : ""}">${d > 0 ? "+" + d : n(d)}</em><small>${n(gf)}:${n(gs)}</small></span></div>`;
+}
 function rkBox(m, slug){
   const map = rkData(slug); if (!map || !rkIsOpen()) return "";
   if (rkStep === 2) return rkFull(m, slug, map);
@@ -3143,8 +3165,8 @@ function rkBox(m, slug){
   const gap = Math.abs((rows[0].st.points || 0) - (rows[1].st.points || 0));
   const ro = RK.get(slug) || {};
   return `<div class="blk"><h3>${ro.live ? '<span class="lvdot sm"></span>Classifica live' : "Classifica"} · ${esc(ro.gname || L.n || "")}</h3><div class="sheet rkt">
-    <div class="rkr hd"><span></span><span></span><span>Pt</span><span>G</span><span>DR</span></div>
-    ${rows.map(({ t, st }) => { const d = dr(st); return `<div class="rkr"><span class="rkp" style="--zc:${rkZone(slug, st.rank)}">${st.rank}</span><span class="rkn">${crest(t.logo, t.name)}<b>${esc(t.name)}</b></span><span class="pt">${n(st.points)}</span><span>${n(st.gamesPlayed)}</span><span class="${d > 0 ? "p" : d < 0 ? "n" : ""}">${d > 0 ? "+" + d : n(d)}</span></div>`; }).join("")}
+    ${RK_HEAD}
+    ${rows.map(({ t, st }) => rkRow(t, st, slug)).join("")}
     <div class="rkgap">${gap ? `${gap} ${gap === 1 ? "punto" : "punti"} di distacco` : "Stessi punti in classifica"}</div></div></div>`;
 }
 function rkFull(m, slug, map){
@@ -3153,9 +3175,8 @@ function rkFull(m, slug, map){
   const mine = new Set([String(m.home.id), String(m.away.id)]);
   const rows = [...map.entries()].filter(([, st]) => st.rank).sort((a,b) => a[1].rank - b[1].rank);
   return `<div class="blk"><h3>${o.live ? '<span class="lvdot sm"></span>Classifica live' : "Classifica completa"} · ${esc(o.gname || L.n || "")}</h3><div class="sheet rkt rkfull">
-    <div class="rkr hd"><span></span><span></span><span>Pt</span><span>G</span><span>DR</span></div>
-    ${rows.map(([id, st]) => { const t = teams.get(id) || {}, d = dr(st), me = mine.has(id);
-      return `<div class="rkr${me ? " me" : ""}"><span class="rkp" style="--zc:${rkZone(slug, st.rank)}">${st.rank}</span><span class="rkn">${crest(t.logo || "", t.name || "")}<b>${esc(t.name || "")}</b></span><span class="pt">${n(st.points)}</span><span>${n(st.gamesPlayed)}</span><span class="${d > 0 ? "p" : d < 0 ? "n" : ""}">${d > 0 ? "+" + d : n(d)}</span></div>`; }).join("")}
+    ${RK_HEAD}
+    ${rows.map(([id, st]) => rkRow(teams.get(id) || {}, st, slug, mine.has(id) ? " me" : "")).join("")}
     <div class="rkgap">Tocca di nuovo la posizione per chiudere</div></div></div>`;
 }
 async function rkFill(m, slug, ev){
@@ -5437,10 +5458,11 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.24", APP_DATE = "12 dicembre 2026";
+const APP_VER = "6.25", APP_DATE = "14 dicembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
+  ["6.25", "14 dicembre 2026", ["Classifica nella scheda della partita: ci sono anche vittorie, pareggi e sconfitte, e i gol fatti e subiti (su iPhone sotto la differenza reti, su iPad e computer in colonne proprie)."]],
   ["6.24", "12 dicembre 2026", ["Le schede (partita, squadra, ricerca…) si chiudono anche trascinandole in giù dall'alto, come su iPhone: non serve più toccare la X. Se ce n'è una sotto, resta aperta quella."]],
   ["6.23", "9 dicembre 2026", ["Champions, Europa e Conference League: nella scheda della partita ci sono la posizione delle squadre e la classifica live, come nei campionati.", "Cambi: niente più testo in inglese (\"because…\"); se il giocatore esce per infortunio è scritto in italiano."]],
   ["6.22", "7 dicembre 2026", ["Formazioni a schermo intero nell'app aperta dalla Home: il campo arriva fino in fondo allo schermo, senza la fascia vuota sotto."]],
