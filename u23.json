@@ -3,7 +3,7 @@
  "campionato": "Serie C · Girone C",
  "stagione": "2026-27",
  "fonte": "inter.it (calendario e risultati ufficiali)",
- "aggiornato": "2026-12-13",
+ "aggiornato": "2026-12-14",
  "partite": [
   {
    "g": 1,
@@ -331,7 +331,7 @@
  },
  "fonte_stemmi": "FotMob",
  "classifica": {
-  "aggiornata": "2026-12-13",
+  "aggiornata": "2026-12-14",
   "fonte": "FotMob",
   "righe": [
    {
@@ -424,6 +424,17 @@
    },
    {
     "pos": 9,
+    "squadra": "Sorrento",
+    "g": 18,
+    "v": 7,
+    "n": 4,
+    "p": 7,
+    "gf": 23,
+    "gs": 23,
+    "pt": 25
+   },
+   {
+    "pos": 10,
     "squadra": "Scafatese",
     "g": 18,
     "v": 6,
@@ -432,17 +443,6 @@
     "gf": 27,
     "gs": 29,
     "pt": 25
-   },
-   {
-    "pos": 10,
-    "squadra": "Sorrento",
-    "g": 17,
-    "v": 7,
-    "n": 3,
-    "p": 7,
-    "gf": 23,
-    "gs": 23,
-    "pt": 24
    },
    {
     "pos": 11,
@@ -490,6 +490,17 @@
    },
    {
     "pos": 15,
+    "squadra": "Barletta",
+    "g": 18,
+    "v": 4,
+    "n": 9,
+    "p": 5,
+    "gf": 18,
+    "gs": 19,
+    "pt": 21
+   },
+   {
+    "pos": 16,
     "squadra": "Salernitana",
     "g": 18,
     "v": 4,
@@ -500,7 +511,7 @@
     "pt": 21
    },
    {
-    "pos": 16,
+    "pos": 17,
     "squadra": "Cosenza",
     "g": 18,
     "v": 5,
@@ -509,17 +520,6 @@
     "gf": 18,
     "gs": 28,
     "pt": 21
-   },
-   {
-    "pos": 17,
-    "squadra": "Barletta",
-    "g": 17,
-    "v": 4,
-    "n": 8,
-    "p": 5,
-    "gf": 18,
-    "gs": 19,
-    "pt": 20
    },
    {
     "pos": 18,
