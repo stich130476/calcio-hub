@@ -3,7 +3,7 @@
  "campionato": "Serie C · Girone C",
  "stagione": "2026-27",
  "fonte": "inter.it (calendario e risultati ufficiali)",
- "aggiornato": "2026-12-14",
+ "aggiornato": "2026-12-16",
  "partite": [
   {
    "g": 1,
@@ -183,78 +183,78 @@
   },
   {
    "g": 21,
-   "d": "2027-01-10T12:00:00+01:00",
-   "ora": false,
+   "d": "2027-01-09T14:30:00+01:00",
+   "ora": true,
    "casa": "Altamura",
    "ospite": "Inter U23"
   },
   {
    "g": 22,
-   "d": "2027-01-17T12:00:00+01:00",
-   "ora": false,
+   "d": "2027-01-17T12:30:00+01:00",
+   "ora": true,
    "casa": "Inter U23",
    "ospite": "Picerno"
   },
   {
    "g": 23,
-   "d": "2027-01-24T12:00:00+01:00",
-   "ora": false,
+   "d": "2027-01-24T14:30:00+01:00",
+   "ora": true,
    "casa": "Casertana",
    "ospite": "Inter U23"
   },
   {
    "g": 24,
-   "d": "2027-01-31T12:00:00+01:00",
-   "ora": false,
+   "d": "2027-01-30T14:30:00+01:00",
+   "ora": true,
    "casa": "Inter U23",
    "ospite": "Crotone"
   },
   {
    "g": 25,
-   "d": "2027-02-07T12:00:00+01:00",
-   "ora": false,
+   "d": "2027-02-07T12:30:00+01:00",
+   "ora": true,
    "casa": "Foggia",
    "ospite": "Inter U23"
   },
   {
    "g": 26,
-   "d": "2027-02-10T12:00:00+01:00",
-   "ora": false,
+   "d": "2027-02-10T18:00:00+01:00",
+   "ora": true,
    "casa": "Inter U23",
    "ospite": "Giugliano"
   },
   {
    "g": 27,
-   "d": "2027-02-14T12:00:00+01:00",
-   "ora": false,
+   "d": "2027-02-14T14:30:00+01:00",
+   "ora": true,
    "casa": "Scafatese",
    "ospite": "Inter U23"
   },
   {
    "g": 28,
-   "d": "2027-02-21T12:00:00+01:00",
-   "ora": false,
+   "d": "2027-02-21T12:30:00+01:00",
+   "ora": true,
    "casa": "Inter U23",
    "ospite": "Savoia"
   },
   {
    "g": 29,
-   "d": "2027-02-28T12:00:00+01:00",
-   "ora": false,
+   "d": "2027-02-28T12:30:00+01:00",
+   "ora": true,
    "casa": "Monopoli",
    "ospite": "Inter U23"
   },
   {
    "g": 30,
-   "d": "2027-03-03T12:00:00+01:00",
-   "ora": false,
+   "d": "2027-03-04T18:00:00+01:00",
+   "ora": true,
    "casa": "Sorrento",
    "ospite": "Inter U23"
   },
   {
    "g": 31,
-   "d": "2027-03-07T12:00:00+01:00",
-   "ora": false,
+   "d": "2027-03-07T14:30:00+01:00",
+   "ora": true,
    "casa": "Inter U23",
    "ospite": "Cosenza"
   },
