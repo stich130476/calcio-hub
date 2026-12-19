@@ -3,7 +3,7 @@
  "campionato": "Serie C · Girone C",
  "stagione": "2026-27",
  "fonte": "inter.it (calendario e risultati ufficiali)",
- "aggiornato": "2026-12-16",
+ "aggiornato": "2026-12-19",
  "partite": [
   {
    "g": 1,
@@ -190,7 +190,7 @@
   },
   {
    "g": 22,
-   "d": "2027-01-17T12:30:00+01:00",
+   "d": "2027-01-17T14:30:00+01:00",
    "ora": true,
    "casa": "Inter U23",
    "ospite": "Picerno"
@@ -253,7 +253,7 @@
   },
   {
    "g": 31,
-   "d": "2027-03-07T14:30:00+01:00",
+   "d": "2027-03-07T12:30:00+01:00",
    "ora": true,
    "casa": "Inter U23",
    "ospite": "Cosenza"
