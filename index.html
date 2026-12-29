@@ -1923,10 +1923,13 @@ const ZINFO = {
 /* Squadre preferite: modificabili dall'app; il campionato si ricerca da solo (promozioni e retrocessioni comprese) */
 const DEFAULT_FAVS = [
   { key:"inter", name:"Inter", id:"110", re:"^inter", look:["ita.1","ita.2"] },
-  { key:"padova", name:"Padova", re:"^padova", look:["ita.2","ita.1","ita.3"] },
-  { key:"venezia", name:"Venezia", re:"^venezia", look:["ita.1","ita.2","ita.3"] },
-  { key:"rangers", name:"Rangers", re:"^rangers", look:["sco.1"] }
+  { key:"padova", name:"Padova", id:"3952", re:"^padova", look:["ita.2","ita.1","ita.3"] },
+  { key:"venezia", name:"Venezia", id:"17530", re:"^venezia", look:["ita.1","ita.2","ita.3"] },
+  { key:"rangers", name:"Rangers", id:"257", re:"^rangers", look:["sco.1"] }
 ];
+/* 6.30: stemma di una preferita; se manca, si usa quello ESPN ricavato dal suo codice (non resta mai la lettera) */
+const DEF_ID = { padova:"3952", venezia:"17530", rangers:"257", inter:"110" };
+const favLogo = f => f.logo || ((f.id || DEF_ID[f.key]) ? `https://a.espncdn.com/i/teamlogos/soccer/500/${f.id || DEF_ID[f.key]}.png` : "");
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function lookFor(slug){ return slug && slug.startsWith("ita.") ? [slug, ...["ita.1","ita.2","ita.3"].filter(x => x !== slug)] : [slug]; }
 function loadFavs(){
@@ -2473,14 +2476,14 @@ async function viewU23(){
 /* ---------- LE MIE ---------- */
 async function resolveFav(f){
   const cache = store.get("fav:" + f.key);
-  if (cache && Date.now() - cache.t < 7 * 864e5) return Object.assign(f, cache.v);
+  if (cache && cache.v && cache.v.logo && Date.now() - cache.t < 7 * 864e5) return Object.assign(f, cache.v);   // 6.30: una copia senza stemma non vale
   for (const s of f.look){
     try {
       const { data } = await getJSON(`${API}/site/v2/sports/soccer/${s}/teams`, 7 * 86400);
       const teams = ((((data.sports || [])[0] || {}).leagues || [])[0] || {}).teams || [];
       const hit = teams.map(t => t.team).find(t => (f.id && String(t.id) === f.id) || f.re.test(t.displayName) || f.re.test(t.shortDisplayName || ""));
       if (hit){
-        const v = { id:String(hit.id), home:s, logo:(hit.logos && hit.logos[0] && hit.logos[0].href) || "" };
+        const v = { id:String(hit.id), home:s, logo:(hit.logos && hit.logos[0] && hit.logos[0].href) || `https://a.espncdn.com/i/teamlogos/soccer/500/${hit.id}.png` };
         store.set("fav:" + f.key, { t:Date.now(), v }); return Object.assign(f, v);
       }
     } catch {}
@@ -2558,7 +2561,7 @@ async function viewMie(){
   }
   if (S.fav !== "u23" && S.fav !== "all" && S.fav !== "pl" && !FAVS.some(f => f.key === S.fav)) S.fav = FAVS[0].key;
   $("#view").innerHTML = header("Le mie squadre") +
-    `<div class="chips" id="chips"><button class="chip press allchip" data-f="all" aria-current="${S.fav === "all"}"><span class="ico">${ICONS.oggi}</span>Per orario</button>${FAVS.map(f => `<button class="chip press" data-f="${f.key}" aria-current="${S.fav === f.key}">${crest(f.logo || "", f.name)}${esc(f.name)}</button>`).join("")}
+    `<div class="chips" id="chips"><button class="chip press allchip" data-f="all" aria-current="${S.fav === "all"}"><span class="ico">${ICONS.oggi}</span>Per orario</button>${FAVS.map(f => `<button class="chip press" data-f="${f.key}" aria-current="${S.fav === f.key}">${crest(favLogo(f), f.name)}${esc(f.name)}</button>`).join("")}
        <button class="chip press" data-f="u23" aria-current="${S.fav === "u23"}">${crest(U23.logo, U23.name)}${esc(U23.name)}</button>
        <button class="chip press" data-f="pl" aria-current="${S.fav === "pl"}"><span class="ico">${ICONS.starO}</span>Giocatori</button>
        <button class="chip press edit" data-edit aria-label="Modifica squadre preferite"><span class="ico">${ICONS.edit}</span>Modifica</button></div>
@@ -3656,7 +3659,7 @@ function clubColors(f){
 function teamHead(f){
   const fav = FAVS.some(x => x.id && x.id === f.id);
   const cc = clubColors(f);
-  return `<div class="th${cc ? " kit" : ""}"${cc ? ` style="--k1:${cc[0]};--k2:${cc[1]};--k3:${cc[2]}"` : ""}><span class="spot">${crest(f.logo, f.name)}</span>
+  return `<div class="th${cc ? " kit" : ""}"${cc ? ` style="--k1:${cc[0]};--k2:${cc[1]};--k3:${cc[2]}"` : ""}><span class="spot">${crest(favLogo(f), f.name)}</span>
     <div class="tt"><h1>${esc(f.full || f.name)}</h1><div class="sub">${f.home && BY[f.home] ? esc(BY[f.home].n) : "Squadra"}</div></div>
     <button class="iconbtn favtog${fav ? " on" : ""}" data-favtog aria-label="${fav ? "Togli dai preferiti" : "Aggiungi ai preferiti"}">${fav ? ICONS.star : ICONS.starO}</button></div>`;
 }
@@ -5485,10 +5488,11 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.29", APP_DATE = "28 dicembre 2026";
+const APP_VER = "6.30", APP_DATE = "29 dicembre 2026";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
+  ["6.30", "29 dicembre 2026", ["Le mie: gli stemmi di Padova, Venezia e Rangers compaiono sempre, anche al primo avvio su un dispositivo nuovo (prima a volte restava la lettera)."]],
   ["6.29", "28 dicembre 2026", ["Le mie: gli stemmi di tutte le squadre compaiono subito, anche su un dispositivo nuovo.", "Le mie: i titoli \"Ultima partita\" e \"Prossime partite\" non sono più tagliati dai riquadri.", "Il Milan si chiama \"Milan\" anche nella classifica marcatori."]],
   ["6.28", "15 dicembre 2026", ["La squadra catalana \"Europa\" ora si chiama col suo nome completo, CE Europa, per non confonderla con altro."]],
   ["6.27", "14 dicembre 2026", ["Classifica più elegante e ordinata: colonne allineate e centrate, colori più sobri, punti più grandi su una fascia in evidenza; ordine classico G · V · N · P · GF · GS · DR · Pt."]],
