@@ -27,11 +27,22 @@
   var mq = window.matchMedia ? matchMedia("(prefers-color-scheme: light)") : null;
   function apply(){
     var p = "auto"; try { p = JSON.parse(localStorage.getItem("themePref")) || "auto"; } catch (e) {}
-    var t = p === "auto" ? (mq && mq.matches ? "light" : "dark") : p;
+    var t = p === "auto" ? (mq && mq.matches ? (winDark() ? "dark" : "light") : "dark") : p;
     document.documentElement.setAttribute("data-theme", t);
     var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", t === "light" ? "#eef2fb" : "#070d1c");
   }
+  /* 6.31: su Windows l'aspetto non cambia da solo tra giorno e notte: in automatico si segue l'ora del tramonto e dell'alba (Venezia) */
+  function winDark(){
+    if (!/Windows/i.test(navigator.userAgent || "")) return false;
+    var d = new Date(), n = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5), lat = 45.44 * Math.PI / 180;
+    var dec = 0.409 * Math.sin(2 * Math.PI * (n - 81) / 365), c = -Math.tan(lat) * Math.tan(dec);
+    var half = Math.acos(Math.max(-1, Math.min(1, c))) * 12 / Math.PI;
+    var noon = 12 - 12.32 / 15 + (-d.getTimezoneOffset() / 60);
+    var h = d.getHours() + d.getMinutes() / 60;
+    return h < noon - half - 0.3 || h > noon + half + 0.3;
+  }
   window.applyTheme = apply; apply();
+  setInterval(apply, 5 * 60e3);
   if (mq && mq.addEventListener) mq.addEventListener("change", apply); else if (mq && mq.addListener) mq.addListener(apply);
 })();
 </script>
@@ -2230,7 +2241,7 @@ document.addEventListener("click", e => {
   document.querySelectorAll("[data-theme-btn]").forEach(x => { x.innerHTML = themeIcon(); x.setAttribute("aria-label", "Tema: " + themeLabel()); });
   const old = document.getElementById("themetoast"); if (old) old.remove();
   const t = document.createElement("div"); t.id = "themetoast";
-  t.textContent = next === "auto" ? "Tema automatico: segue l'iPhone" : next === "light" ? "Tema giorno" : "Tema notte";
+  t.textContent = next === "auto" ? "Tema automatico: segue il dispositivo (su Windows l'ora)" : next === "light" ? "Tema giorno" : "Tema notte";
   document.body.appendChild(t); setTimeout(() => { t.style.opacity = "0"; }, 1600); setTimeout(() => t.remove(), 2100);
 });
 function stamp(at, stale){ const s = $("#sub"); if (s) s.textContent = (stale ? "Senza connessione · " : "") + "Aggiornato alle " + timeOf(new Date(at || Date.now())); }
@@ -5488,10 +5499,11 @@ function bindStoria(){
   const s = $("#hseg"); if (!s) return;
   s.addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (!b) return; S.hist = b.dataset.h; save(); render(); animView(); });
 }
-const APP_VER = "6.30", APP_DATE = "29 dicembre 2026";
+const APP_VER = "6.31", APP_DATE = "1 gennaio 2027";
 const verFoot = () => `<button class="appver" data-novita>Calcio Hub · Versione ${APP_VER} · ${APP_DATE}<span>Novità delle versioni ›</span></button>`;
 /* Diario delle versioni: la più recente in cima. A ogni aggiornamento si aggiunge una voce qui. */
 const NOVITA = [
+  ["6.31", "1 gennaio 2027", ["Tema automatico sui PC Windows: dato che Windows non passa da solo dal chiaro allo scuro, l'app diventa notte dopo il tramonto e torna giorno all'alba."]],
   ["6.30", "29 dicembre 2026", ["Le mie: gli stemmi di Padova, Venezia e Rangers compaiono sempre, anche al primo avvio su un dispositivo nuovo (prima a volte restava la lettera)."]],
   ["6.29", "28 dicembre 2026", ["Le mie: gli stemmi di tutte le squadre compaiono subito, anche su un dispositivo nuovo.", "Le mie: i titoli \"Ultima partita\" e \"Prossime partite\" non sono più tagliati dai riquadri.", "Il Milan si chiama \"Milan\" anche nella classifica marcatori."]],
   ["6.28", "15 dicembre 2026", ["La squadra catalana \"Europa\" ora si chiama col suo nome completo, CE Europa, per non confonderla con altro."]],
